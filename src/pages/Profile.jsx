@@ -80,7 +80,12 @@ export default function Profile() {
             <MenuRow
               icon={<Heart size={20} strokeWidth={2} />}
               label="Favorit Saya"
-              onClick={() => showToast('Halaman favorit masih dalam pengerjaan')}
+              to="/favorit"
+            />
+            <MenuRow
+              icon={<Package size={20} strokeWidth={2} />}
+              label="Barang Saya"
+              to="/barang-saya"
             />
             <MenuRow
               icon={<Settings size={20} strokeWidth={2} />}

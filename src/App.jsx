@@ -11,6 +11,8 @@ import Orders from './pages/Orders.jsx'
 import Profile from './pages/Profile.jsx'
 import Kindness from './pages/Kindness.jsx'
 import Legal from './pages/Legal.jsx'
+import Favorites from './pages/Favorites.jsx'
+import MyItems from './pages/MyItems.jsx'
 
 export default function App() {
   return (
@@ -29,6 +31,8 @@ export default function App() {
           <Route path="/kebaikan" element={<Kindness />} />
           <Route path="/privasi" element={<Legal kind="privasi" />} />
           <Route path="/ketentuan" element={<Legal kind="ketentuan" />} />
+          <Route path="/favorit" element={<Favorites />} />
+          <Route path="/barang-saya" element={<MyItems />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <BottomNav />

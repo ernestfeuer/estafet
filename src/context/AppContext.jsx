@@ -123,6 +123,36 @@ export function AppProvider({ children }) {
     )
   }, [])
 
+  // Barang yang sedang dalam transaksi aktif tidak boleh diubah statusnya
+  // sepihak dari halaman Barang Saya.
+  const adaTransaksiAktif = useCallback(
+    (itemId) =>
+      transactions.some(
+        (t) => t.itemId === itemId && !['Dibatalkan', 'Selesai'].includes(t.status)
+      ),
+    [transactions]
+  )
+
+  const updateItem = useCallback((itemId, patch) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === itemId ? { ...item, ...patch } : item))
+    )
+  }, [])
+
+  // Hapus hanya untuk barang milik sendiri yang tidak sedang ditransaksikan.
+  const deleteItem = useCallback(
+    (itemId) => {
+      const item = items.find((i) => i.id === itemId)
+      if (!item) return false
+      if (adaTransaksiAktif(itemId)) return false
+
+      setItems((prev) => prev.filter((i) => i.id !== itemId))
+      setFavorites((prev) => prev.filter((id) => id !== itemId))
+      return true
+    },
+    [items, adaTransaksiAktif]
+  )
+
   // "Tanya" hanya membuka percakapan. Tidak mengubah status barang,
   // tidak membuat transaksi. Ini perbaikan bug lama di ItemDetail.
   const startInquiry = useCallback(
@@ -343,6 +373,9 @@ export function AppProvider({ children }) {
       cancelTransaction,
       setTransactionStatus,
       addReview,
+      updateItem,
+      deleteItem,
+      adaTransaksiAktif,
     }),
     [
       users,
@@ -370,6 +403,9 @@ export function AppProvider({ children }) {
       cancelTransaction,
       setTransactionStatus,
       addReview,
+      updateItem,
+      deleteItem,
+      adaTransaksiAktif,
     ]
   )
 
