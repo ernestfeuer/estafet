@@ -4,3 +4,9 @@ dist
 *.local
 .vite
 .smoke/
+
+# Rahasia lokal: contoh tetap dipertahankan
+.env
+.env.local
+.env.*.local
+!.env.example

@@ -1,23 +1,30 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, ClipboardList, Gift, ShoppingBag, Store } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ClipboardList,
+  Clock,
+  Gift,
+  MessageCircle,
+  ShoppingBag,
+  Store,
+  XCircle,
+} from 'lucide-react'
 import Page from '../components/Page.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SmartImage from '../components/SmartImage.jsx'
 import StatusChip from '../components/StatusChip.jsx'
 import RatingForm from '../components/RatingForm.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { formatPrice } from '../utils/format.js'
+import ChatSheet from '../components/ChatSheet.jsx'
+import { formatPrice, formatWaktu } from '../utils/format.js'
 import { useApp } from '../context/AppContext.jsx'
-
-const NEXT_LABEL = {
-  Kesepakatan: 'Tandai sudah bertemu',
-  Bertemu: 'Tandai selesai',
-}
 
 const TABS = [
   { key: 'dibeli', label: 'Dibeli', icon: ShoppingBag },
   { key: 'dijual', label: 'Dijual', icon: Store },
+  { key: 'chat', label: 'Chat', icon: MessageCircle },
 ]
 
 export default function Orders() {
@@ -26,8 +33,11 @@ export default function Orders() {
     items,
     currentUser,
     reviews,
+    threads,
+    messages,
     getUser,
     advanceTransaction,
+    cancelTransaction,
     setTransactionStatus,
     setItemStatus,
     addReview,
@@ -35,10 +45,37 @@ export default function Orders() {
   } = useApp()
 
   const [tab, setTab] = useState('dibeli')
+  const [activeThread, setActiveThread] = useState(null)
+  const [chatOpen, setChatOpen] = useState(false)
 
   const getItem = (id) => items.find((item) => item.id === id)
 
+  // Percakapan yang melibatkan pengguna, terbaru di atas.
+  const threadList = threads
+    .filter((t) => t.buyerId === currentUser.id || t.sellerId === currentUser.id)
+    .slice()
+    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))
+
+  const pesanTerakhir = (threadId) => {
+    const isi = messages.filter((m) => m.threadId === threadId)
+    return isi.length > 0 ? isi[isi.length - 1] : null
+  }
+
+  const belumDibaca = (threadId) =>
+    messages.filter(
+      (m) =>
+        m.threadId === threadId &&
+        m.senderId !== currentUser.id &&
+        m.dibaca === false
+    ).length
+
+  const bukaChat = (thread) => {
+    setActiveThread(thread)
+    setChatOpen(true)
+  }
+
   const list = transactions.filter((transaction) => {
+    if (tab === 'chat') return false
     const item = getItem(transaction.itemId)
     if (!item) return false
     return tab === 'dibeli'
@@ -46,12 +83,42 @@ export default function Orders() {
       : item.sellerId === currentUser.id
   })
 
+  // Hanya peran yang berhak yang melihat tombol. Penjual menyerahkan,
+  // pembeli yang menyatakan "Barang diterima".
+  const aksiBerikut = (transaction) => {
+    if (transaction.status === 'Kesepakatan') return 'Tandai sudah bertemu'
+    if (transaction.status === 'Bertemu' && tab === 'dijual')
+      return 'Barang sudah diserahkan'
+    if (transaction.status === 'Diserahkan' && tab === 'dibeli')
+      return 'Barang diterima'
+    return null
+  }
+
+  const pesanMenunggu = (transaction) => {
+    if (transaction.status === 'Bertemu' && tab === 'dibeli')
+      return 'Penjual akan menandai barang sudah diserahkan.'
+    if (transaction.status === 'Diserahkan' && tab === 'dijual')
+      return 'Menunggu pembeli menekan "Barang diterima".'
+    return null
+  }
+
   const onAdvance = (transaction) => {
-    advanceTransaction(transaction.id)
-    const item = getItem(transaction.itemId)
-    if (transaction.status === 'Bertemu' && item) {
-      setItemStatus(item.id, 'terjual')
+    const updated = advanceTransaction(transaction.id, currentUser.id)
+    if (!updated) {
+      showToast('Kamu belum bisa memajukan status ini')
+      return
     }
+    if (updated.status === 'Diserahkan') {
+      showToast('Menunggu pembeli menekan "Barang diterima"')
+    }
+    if (updated.status === 'Selesai') {
+      showToast('Transaksi selesai. Jangan lupa beri rating.')
+    }
+  }
+
+  const onCancel = (transaction) => {
+    const updated = cancelTransaction(transaction.id, currentUser.id)
+    if (updated) showToast('Pesanan dibatalkan')
   }
 
   const onDonate = (transaction) => {
@@ -106,7 +173,66 @@ export default function Orders() {
         })}
       </div>
 
-      {list.length === 0 ? (
+      {tab === 'chat' ? (
+        threadList.length === 0 ? (
+          <div className="mt-4">
+            <EmptyState
+              art="box"
+              title="Belum ada percakapan"
+              description="Buka barang lalu tekan Tanya untuk mulai chat dengan penjual."
+              action={
+                <Link to="/" className="btn-primary">
+                  Cari Barang
+                </Link>
+              }
+            />
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4">
+            {threadList.map((thread) => {
+              const lawan =
+                thread.buyerId === currentUser.id ? thread.sellerId : thread.buyerId
+              const orang = getUser(lawan)
+              const item = getItem(thread.itemId)
+              const terakhir = pesanTerakhir(thread.id)
+              const belum = belumDibaca(thread.id)
+
+              return (
+                <button
+                  key={thread.id}
+                  type="button"
+                  onClick={() => bukaChat(thread)}
+                  className="card flex items-center gap-3 p-3 text-left transition-colors duration-150 hover:bg-lime-tint"
+                >
+                  <SmartImage
+                    avatar={orang?.avatar}
+                    alt={orang?.nama || 'Mahasiswa'}
+                    className="h-11 w-11 shrink-0 rounded-chip"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-card text-forest">
+                        {orang ? orang.nama : 'Mahasiswa'}
+                      </p>
+                      {belum > 0 && (
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-chip bg-lime px-1.5 text-caption font-bold text-forest">
+                          {belum}
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-caption text-text-muted">
+                      {item ? item.nama : 'Barang'}
+                    </p>
+                    <p className="mt-0.5 truncate text-caption text-text-muted">
+                      {terakhir ? terakhir.teks : 'Belum ada pesan'}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        )
+      ) : list.length === 0 ? (
         <div className="mt-4">
           <EmptyState
             art="box"
@@ -124,7 +250,15 @@ export default function Orders() {
           {list.map((transaction) => {
             const item = getItem(transaction.itemId)
             const reviewed = reviews.some((r) => r.transactionId === transaction.id)
-            const nextLabel = NEXT_LABEL[transaction.status]
+            const nextLabel = aksiBerikut(transaction)
+            const menunggu = pesanMenunggu(transaction)
+            const sisaJam =
+              transaction.status === 'Kesepakatan' && transaction.holdExpiresAt
+                ? Math.max(
+                    0,
+                    Math.ceil((transaction.holdExpiresAt - Date.now()) / 3600000)
+                  )
+                : null
 
             const counterpartId =
               tab === 'dibeli' ? item.sellerId : transaction.buyerId
@@ -148,7 +282,15 @@ export default function Orders() {
                     <p className="mt-1 text-price text-forest">{formatPrice(item.harga)}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <StatusChip status={transaction.status} />
-                      <span className="text-caption text-text-muted">{transaction.waktu}</span>
+                      <span className="text-caption text-text-muted">
+                        {formatWaktu(transaction.waktu)}
+                      </span>
+                      {sisaJam !== null && (
+                        <span className="inline-flex items-center gap-1 text-caption font-semibold text-warning">
+                          <Clock size={12} strokeWidth={2} />
+                          Ditahan {sisaJam} jam
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -168,6 +310,21 @@ export default function Orders() {
                 </div>
 
                 <div className="space-y-2 px-3 pb-3">
+                  {menunggu && (
+                    <p className="rounded-photo bg-cream px-3 py-2 text-caption text-text-muted">
+                      {menunggu}
+                    </p>
+                  )}
+
+                  {transaction.status === 'Dibatalkan' && (
+                    <p className="rounded-photo bg-danger-bg px-3 py-2 text-caption font-semibold text-danger">
+                      Pesanan dibatalkan
+                      {transaction.alasanBatal
+                        ? `: ${transaction.alasanBatal.toLowerCase()}`
+                        : '.'}
+                    </p>
+                  )}
+
                   {nextLabel && (
                     <button
                       type="button"
@@ -190,6 +347,17 @@ export default function Orders() {
                     </button>
                   )}
 
+                  {['Kesepakatan', 'Bertemu'].includes(transaction.status) && (
+                    <button
+                      type="button"
+                      onClick={() => onCancel(transaction)}
+                      className="btn-secondary w-full"
+                    >
+                      <XCircle size={18} strokeWidth={2} />
+                      Batalkan pesanan
+                    </button>
+                  )}
+
                   {transaction.status === 'Selesai' && !reviewed && (
                     <RatingForm
                       title={tab === 'dibeli' ? 'Nilai penjualmu' : 'Nilai pembelimu'}
@@ -209,6 +377,12 @@ export default function Orders() {
           })}
         </div>
       )}
+
+      <ChatSheet
+        open={chatOpen}
+        thread={activeThread}
+        onClose={() => setChatOpen(false)}
+      />
     </Page>
   )
 }

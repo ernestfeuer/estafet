@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ImagePlus, X } from 'lucide-react'
+import { ArrowLeft, Camera, Check, ImagePlus, X } from 'lucide-react'
 import Page from '../components/Page.jsx'
 import PriceSuggestion from '../components/PriceSuggestion.jsx'
 import { CATEGORIES, CONDITIONS, HANDOVER_PLACES, MAJORS } from '../data/dummy.js'
@@ -9,10 +9,24 @@ import { useApp } from '../context/AppContext.jsx'
 
 const SELL_CATEGORIES = CATEGORIES.filter((c) => c !== 'Semua')
 
+// Tiga foto wajib. Hasil kuesioner: 22/29 responden paling butuh foto
+// kondisi nyata sebelum memesan, jadi ini tidak boleh opsional.
+const SLOT_FOTO = [
+  { key: 'depan', label: 'Tampak depan', hint: 'Seluruh barang terlihat' },
+  { key: 'detail', label: 'Detail', hint: 'Bagian penting dari dekat' },
+  { key: 'cacat', label: 'Kekurangan', hint: 'Bagian yang lecet/rusak' },
+]
+
+const CHECKLIST = [
+  { key: 'fungsiNormal', label: 'Fungsi utama masih normal?' },
+  { key: 'lengkap', label: 'Kelengkapan masih lengkap?' },
+]
+
 export default function Sell() {
   const navigate = useNavigate()
   const { addItem, currentUser, showToast } = useApp()
   const fileInputRef = useRef(null)
+  const slotAktifRef = useRef(null)
 
   const [form, setForm] = useState({
     nama: '',
@@ -21,13 +35,20 @@ export default function Sell() {
     lamaPakaianBulan: '',
     kondisi: '',
     harga: '',
+    deskripsi: '',
+    kekurangan: '',
     lokasiSerahTerima: '',
     donasiOtomatis: false,
     jurusan: '',
     semester: '',
     mataKuliah: '',
   })
-  const [photo, setPhoto] = useState(null)
+  const [foto, setFoto] = useState({ depan: null, detail: null, cacat: null })
+  const [checklist, setChecklist] = useState({
+    fungsiNormal: null,
+    lengkap: null,
+    pernahDiperbaiki: false,
+  })
   const [errors, setErrors] = useState({})
 
   const setField = (name, value) => {
@@ -35,25 +56,73 @@ export default function Sell() {
     setErrors((prev) => ({ ...prev, [name]: false }))
   }
 
-  const suggestion = suggestPrice(form.hargaBaru, form.lamaPakaianBulan, form.kondisi)
+  const setCheck = (key, value) => {
+    setChecklist((prev) => ({ ...prev, [key]: value }))
+    setErrors((prev) => ({ ...prev, checklist: false }))
+  }
+
+  // Kategori ikut dihitung supaya buku kena koreksi harga 0,72.
+  const suggestion = suggestPrice(
+    form.hargaBaru,
+    form.lamaPakaianBulan,
+    form.kondisi,
+    form.kategori
+  )
+
+  const bukaPemilihFoto = (key) => {
+    slotAktifRef.current = key
+    fileInputRef.current?.click()
+  }
 
   const onPickPhoto = (event) => {
     const file = event.target.files?.[0]
-    if (!file) return
-    setPhoto(URL.createObjectURL(file))
+    const key = slotAktifRef.current
+    if (!file || !key) return
+    setFoto((prev) => ({ ...prev, [key]: URL.createObjectURL(file) }))
+    setErrors((prev) => ({ ...prev, foto: false }))
+    // Reset supaya file yang sama bisa dipilih ulang.
+    event.target.value = ''
+  }
+
+  const hapusFoto = (key) => {
+    setFoto((prev) => ({ ...prev, [key]: null }))
   }
 
   const onSubmit = (event) => {
     event.preventDefault()
 
-    const required = ['nama', 'kategori', 'hargaBaru', 'lamaPakaianBulan', 'kondisi', 'harga', 'lokasiSerahTerima']
+    const required = [
+      'nama',
+      'kategori',
+      'hargaBaru',
+      'lamaPakaianBulan',
+      'kondisi',
+      'harga',
+      'deskripsi',
+      'kekurangan',
+      'lokasiSerahTerima',
+    ]
     const nextErrors = {}
     required.forEach((field) => {
       if (!String(form[field] ?? '').trim()) nextErrors[field] = true
     })
 
+    const fotoLengkap = SLOT_FOTO.every((slot) => foto[slot.key])
+    if (!fotoLengkap) nextErrors.foto = true
+
+    if (checklist.fungsiNormal === null || checklist.lengkap === null) {
+      nextErrors.checklist = true
+    }
+
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      if (nextErrors.foto) {
+        showToast('Unggah 3 foto kondisi dulu ya')
+      } else if (nextErrors.checklist) {
+        showToast('Jawab pertanyaan kondisi barang dulu ya')
+      }
+      return
+    }
 
     addItem({
       sellerId: currentUser.id,
@@ -63,11 +132,20 @@ export default function Sell() {
       hargaBaru: Number(form.hargaBaru) || 0,
       lamaPakaianBulan: Number(form.lamaPakaianBulan) || 0,
       kondisi: form.kondisi,
-      deskripsi: 'Belum ada deskripsi. Ceritakan kondisi barangmu di sini.',
+      deskripsi: form.deskripsi.trim(),
       jarakM: 400,
       lokasiSerahTerima: form.lokasiSerahTerima,
       donasiOtomatis: form.donasiOtomatis,
-      foto: photo || undefined,
+      foto: foto.depan || undefined,
+      buktiKondisi: {
+        foto: { depan: foto.depan, detail: foto.detail, cacat: foto.cacat },
+        kekurangan: form.kekurangan.trim(),
+        checklist: {
+          fungsiNormal: checklist.fungsiNormal,
+          lengkap: checklist.lengkap,
+          pernahDiperbaiki: checklist.pernahDiperbaiki,
+        },
+      },
       jurusan: form.kategori === 'Buku' ? form.jurusan : undefined,
       semester: form.kategori === 'Buku' ? Number(form.semester) || undefined : undefined,
       mataKuliah: form.kategori === 'Buku' ? form.mataKuliah : undefined,
@@ -96,45 +174,54 @@ export default function Sell() {
         Estafetkan barangmu ke teman kampus lain.
       </p>
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={onPickPhoto}
+        className="hidden"
+      />
+
       {/* Desktop: foto di kiri menempel, isian di kanan */}
       <div className="lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-2">
         <section className="mt-4 lg:sticky lg:top-8 lg:mt-0">
-          <p className="label">Foto barang</p>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={onPickPhoto}
-            className="hidden"
-          />
-          {photo ? (
-            <div className="relative">
-              <img
-                src={photo}
-                alt="Pratinjau foto barang"
-                className="aspect-square w-full rounded-banner object-cover"
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="label">Foto kondisi barang</p>
+            <span className="text-caption text-text-muted">3 foto wajib</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {/* Slot utama lebih besar supaya jadi foto sampul */}
+            <div className="col-span-2">
+              <FotoSlot
+                slot={SLOT_FOTO[0]}
+                src={foto.depan}
+                besar
+                onPick={() => bukaPemilihFoto('depan')}
+                onClear={() => hapusFoto('depan')}
               />
-              <button
-                type="button"
-                onClick={() => setPhoto(null)}
-                aria-label="Hapus foto"
-                className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-chip bg-surface shadow-float"
-              >
-                <X size={20} strokeWidth={2} className="text-forest" />
-              </button>
             </div>
+            {SLOT_FOTO.slice(1).map((slot) => (
+              <FotoSlot
+                key={slot.key}
+                slot={slot}
+                src={foto[slot.key]}
+                onPick={() => bukaPemilihFoto(slot.key)}
+                onClear={() => hapusFoto(slot.key)}
+              />
+            ))}
+          </div>
+
+          {errors.foto ? (
+            <p className="mt-2 text-caption font-semibold text-danger">
+              Ketiga foto ini wajib diisi supaya pembeli percaya.
+            </p>
           ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-banner border-2 border-dashed border-forest/40 bg-surface text-text-muted"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-chip bg-lime-tint text-forest">
-                <ImagePlus size={24} strokeWidth={2} />
-              </span>
-              <span className="text-body font-semibold text-forest">Unggah foto barang</span>
-              <span className="text-caption">Bisa pilih dari galeri atau kamera</span>
-            </button>
+            <p className="mt-2 flex items-start gap-1.5 text-caption text-text-muted">
+              <Camera size={14} strokeWidth={2} className="mt-0.5 shrink-0" />
+              Foto apa adanya, termasuk bagian yang lecet. Barang yang jujur
+              lebih cepat laku.
+            </p>
           )}
         </section>
 
@@ -162,6 +249,16 @@ export default function Sell() {
                   </button>
                 ))}
               </div>
+            </Field>
+
+            <Field label="Deskripsi singkat" error={errors.deskripsi}>
+              <textarea
+                value={form.deskripsi}
+                onChange={(event) => setField('deskripsi', event.target.value)}
+                rows={3}
+                placeholder="Ceritakan barangmu: kondisi, kelengkapan, alasan dijual."
+                className="field resize-none py-3"
+              />
             </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -211,6 +308,7 @@ export default function Sell() {
               />
               <PriceSuggestion
                 suggestion={suggestion}
+                harga={form.harga}
                 onUse={(value) => setField('harga', String(value))}
               />
             </Field>
@@ -255,6 +353,81 @@ export default function Sell() {
               </section>
             )}
 
+            {/* P0-2: pengakuan kondisi, bukan cuma foto */}
+            <section className="card p-4">
+              <h2 className="text-card text-forest">Pengakuan kondisi</h2>
+              <p className="mt-1 text-caption text-text-muted">
+                Pembeli berhak tahu kekurangannya sebelum memesan.
+              </p>
+
+              <div className="mt-3 space-y-3">
+                {CHECKLIST.map(({ key, label }) => (
+                  <div key={key} className="flex items-center justify-between gap-3">
+                    <span className="text-body text-forest">{label}</span>
+                    <div className="flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCheck(key, true)}
+                        className={`chip ${checklist[key] === true ? 'chip-active' : 'chip-idle'}`}
+                      >
+                        Ya
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCheck(key, false)}
+                        className={`chip ${checklist[key] === false ? 'chip-active' : 'chip-idle'}`}
+                      >
+                        Tidak
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => setCheck('pernahDiperbaiki', !checklist.pernahDiperbaiki)}
+                  aria-pressed={checklist.pernahDiperbaiki}
+                  className={`flex w-full items-center gap-2.5 rounded-thumb border p-3 text-left transition-colors duration-150 ${
+                    checklist.pernahDiperbaiki
+                      ? 'border-forest bg-lime-tint'
+                      : 'border-border bg-surface'
+                  }`}
+                >
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-2 ${
+                      checklist.pernahDiperbaiki
+                        ? 'border-forest bg-forest text-lime'
+                        : 'border-border bg-surface text-transparent'
+                    }`}
+                  >
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <span className="text-body text-forest">Barang pernah diperbaiki</span>
+                </button>
+              </div>
+
+              <div className="mt-3">
+                <label className="label">Kekurangan barang (wajib diisi)</label>
+                <input
+                  value={form.kekurangan}
+                  onChange={(event) => setField('kekurangan', event.target.value)}
+                  placeholder='Tulis apa adanya, misalnya "lecet di sudut" atau "tidak ada"'
+                  className="field"
+                />
+                {errors.kekurangan && (
+                  <p className="mt-1 text-caption font-semibold text-danger">
+                    Isi bagian ini dulu ya
+                  </p>
+                )}
+              </div>
+
+              {errors.checklist && (
+                <p className="mt-2 text-caption font-semibold text-danger">
+                  Jawab kedua pertanyaan di atas dulu ya
+                </p>
+              )}
+            </section>
+
             <Field label="Lokasi serah-terima" error={errors.lokasiSerahTerima}>
               <div className="flex flex-wrap gap-2">
                 {HANDOVER_PLACES.map((place) => (
@@ -297,6 +470,49 @@ export default function Sell() {
         </div>
       </div>
     </Page>
+  )
+}
+
+function FotoSlot({ slot, src, besar = false, onPick, onClear }) {
+  return (
+    <div>
+      {src ? (
+        <div className="relative">
+          <img
+            src={src}
+            alt={`Foto ${slot.label}`}
+            className={`w-full rounded-photo object-cover ${
+              besar ? 'aspect-square' : 'aspect-[4/3]'
+            }`}
+          />
+          <button
+            type="button"
+            onClick={onClear}
+            aria-label={`Hapus foto ${slot.label}`}
+            className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-chip bg-surface shadow-float"
+          >
+            <X size={18} strokeWidth={2} className="text-forest" />
+          </button>
+          <span className="absolute bottom-2 left-2 rounded-chip bg-forest/85 px-2 py-1 text-caption font-semibold text-lime">
+            {slot.label}
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onPick}
+          className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-photo border-2 border-dashed border-forest/30 bg-surface px-2 text-center text-text-muted ${
+            besar ? 'aspect-square' : 'aspect-[4/3]'
+          }`}
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-chip bg-lime-tint text-forest">
+            <ImagePlus size={20} strokeWidth={2} />
+          </span>
+          <span className="text-body font-semibold text-forest">{slot.label}</span>
+          <span className="text-caption leading-tight">{slot.hint}</span>
+        </button>
+      )}
+    </div>
   )
 }
 

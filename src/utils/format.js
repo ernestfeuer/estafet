@@ -18,3 +18,27 @@ export function formatDistance(meter) {
 export function formatRating(value) {
   return Number(value || 0).toFixed(1).replace('.', ',')
 }
+
+// Waktu transaksi bisa berupa teks siap pakai ("Kemarin") dari data dummy
+// atau angka milidetik dari transaksi baru. Keduanya harus tampil wajar.
+export function formatWaktu(value) {
+  if (typeof value === 'string') return value
+  const ms = Number(value)
+  if (!ms) return ''
+
+  const menit = Math.floor((Date.now() - ms) / 60000)
+  if (menit < 1) return 'Baru saja'
+  if (menit < 60) return `${menit} menit lalu`
+
+  const jam = Math.floor(menit / 60)
+  if (jam < 24) return `${jam} jam lalu`
+
+  const hari = Math.floor(jam / 24)
+  if (hari === 1) return 'Kemarin'
+  if (hari < 30) return `${hari} hari lalu`
+
+  return new Date(ms).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+  })
+}

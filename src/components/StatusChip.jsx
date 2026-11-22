@@ -8,7 +8,9 @@ const STATUS_STYLES = {
   didonasikan: { label: 'Didonasikan', bg: '#14301A', color: '#A4CF3A' },
   Kesepakatan: { label: 'Kesepakatan', bg: '#EAF4D3', color: '#14301A' },
   Bertemu: { label: 'Bertemu', bg: '#FFF3C4', color: '#6B4E00' },
+  Diserahkan: { label: 'Menunggu konfirmasi', bg: '#FFF3C4', color: '#6B4E00' },
   Selesai: { label: 'Selesai', bg: '#E3F3C6', color: '#25611E', icon: true },
+  Dibatalkan: { label: 'Dibatalkan', bg: '#FDE8E6', color: '#B42318' },
   Didonasikan: { label: 'Didonasikan', bg: '#14301A', color: '#A4CF3A' },
 }
 

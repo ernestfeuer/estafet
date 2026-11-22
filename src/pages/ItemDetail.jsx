@@ -1,13 +1,18 @@
 import { useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
 import {
   ArrowLeft,
   BadgeCheck,
   BookOpen,
+  Camera,
+  CheckCircle2,
   Clock,
   Heart,
   Layers,
   MapPin,
   MessageCircle,
+  ShieldAlert,
+  ShoppingBag,
   Star,
   Tag,
 } from 'lucide-react'
@@ -16,10 +21,9 @@ import SmartImage from '../components/SmartImage.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import Stepper from '../components/Stepper.jsx'
 import StatusChip from '../components/StatusChip.jsx'
+import ChatSheet from '../components/ChatSheet.jsx'
 import { formatPrice, formatDistance, formatRating } from '../utils/format.js'
 import { useApp } from '../context/AppContext.jsx'
-
-const STEPS = ['Kesepakatan', 'Bertemu', 'Selesai']
 
 export default function ItemDetail() {
   const { id } = useParams()
@@ -30,11 +34,15 @@ export default function ItemDetail() {
     favorites,
     toggleFavorite,
     transactions,
-    addTransaction,
-    setItemStatus,
+    transactionSteps,
+    createOrder,
+    startInquiry,
     showToast,
     currentUser,
   } = useApp()
+
+  const [chatOpen, setChatOpen] = useState(false)
+  const [activeThread, setActiveThread] = useState(null)
 
   const item = getItem(id)
   const seller = item ? getUser(item.sellerId) : null
@@ -50,14 +58,40 @@ export default function ItemDetail() {
   }
 
   const isFavorite = favorites.includes(item.id)
-  const transaction = transactions.find((t) => t.itemId === item.id)
-  const stepIndex = transaction ? STEPS.indexOf(transaction.status) : 0
+  // Barang milik sendiri tidak bisa ditanya atau dipesan.
+  const isMine = item.sellerId === currentUser.id
+  const transaction = transactions.find(
+    (t) => t.itemId === item.id && t.status !== 'Dibatalkan'
+  )
+  const stepIndex = transaction ? transactionSteps.indexOf(transaction.status) : 0
   const hemat = item.hargaBaru > item.harga ? item.hargaBaru - item.harga : 0
 
-  const onChat = () => {
-    showToast('Fitur chat akan membuka WhatsApp penjual')
-    setItemStatus(item.id, 'dipesan')
-    addTransaction(item.id, currentUser.id, 'Kesepakatan')
+  // "Tanya" hanya membuka chat. Tidak mengunci barang, tidak membuat transaksi.
+  const onAsk = () => {
+    if (isMine) return
+    const thread = startInquiry(item.id)
+    if (!thread) {
+      showToast('Percakapan tidak bisa dibuka')
+      return
+    }
+    setActiveThread(thread)
+    setChatOpen(true)
+  }
+
+  // "Pesan" baru menahan barang 24 jam dan membuat transaksi.
+  const onOrder = () => {
+    if (isMine) return
+    const created = createOrder(item.id, currentUser.id)
+    if (!created) {
+      showToast('Barang ini sedang tidak tersedia')
+      return
+    }
+    if (created.buyerId !== currentUser.id) {
+      showToast('Barang ini sedang dipesan pembeli lain')
+      return
+    }
+    showToast('Barang ditahan 24 jam. Lanjutkan di halaman Pesanan.')
+    navigate('/pesanan')
   }
 
   return (
@@ -117,6 +151,71 @@ export default function ItemDetail() {
           )}
 
           <p className="mt-3 text-body text-forest">{item.deskripsi}</p>
+
+          <section className="card mt-4 p-4">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
+                <Camera size={18} strokeWidth={2} />
+              </span>
+              <h2 className="text-card text-forest">Bukti kondisi</h2>
+            </div>
+
+            {item.buktiKondisi ? (
+              <>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {[
+                    { key: 'depan', label: 'Depan' },
+                    { key: 'detail', label: 'Detail' },
+                    { key: 'cacat', label: 'Kekurangan' },
+                  ].map(({ key, label }) => {
+                    const src = item.buktiKondisi.foto?.[key]
+                    if (!src) return null
+                    return (
+                      <figure key={key} className="min-w-0">
+                        <img
+                          src={src}
+                          alt={`Foto ${label} barang`}
+                          className="aspect-square w-full rounded-thumb object-cover"
+                        />
+                        <figcaption className="mt-1 text-center text-caption text-text-muted">
+                          {label}
+                        </figcaption>
+                      </figure>
+                    )
+                  })}
+                </div>
+                <p className="mt-2 text-caption text-text-muted">
+                  Kekurangan: {item.buktiKondisi.kekurangan || 'Tidak ada'}
+                </p>
+                <ul className="mt-2 space-y-1 text-caption text-text-muted">
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 size={14} strokeWidth={2} className="text-success" />
+                    {item.buktiKondisi.checklist?.fungsiNormal
+                      ? 'Fungsi utama normal'
+                      : 'Ada fungsi yang tidak normal'}
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 size={14} strokeWidth={2} className="text-success" />
+                    {item.buktiKondisi.checklist?.lengkap
+                      ? 'Kelengkapan lengkap'
+                      : 'Ada kelengkapan yang kurang'}
+                  </li>
+                  {item.buktiKondisi.checklist?.pernahDiperbaiki && (
+                    <li className="flex items-center gap-1.5">
+                      <ShieldAlert size={14} strokeWidth={2} className="text-warning" />
+                      Pernah diperbaiki
+                    </li>
+                  )}
+                </ul>
+              </>
+            ) : (
+              <p className="mt-2 flex items-start gap-2 text-caption text-text-muted">
+                <ShieldAlert size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-warning" />
+                Penjual belum mengunggah bukti kondisi. Tanyakan lewat chat
+                sebelum memesan.
+              </p>
+            )}
+          </section>
 
           <div className="card mt-4 divide-y divide-border">
             <InfoRow
@@ -194,24 +293,50 @@ export default function ItemDetail() {
             <p className="mb-4 mt-1 text-caption text-text-muted">
               Tiga langkah sederhana supaya kamu dan penjual satu paham.
             </p>
-            <Stepper steps={STEPS} currentIndex={stepIndex < 0 ? 0 : stepIndex} />
+            <Stepper
+              steps={transactionSteps}
+              currentIndex={stepIndex < 0 ? 0 : stepIndex}
+            />
           </section>
 
           {/* Ponsel: bar melayang di atas navigasi. Desktop: menempel di akhir kolom kanan. */}
           <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:left-auto lg:mt-5 lg:w-full lg:max-w-none lg:translate-x-0 lg:px-0">
             <div className="flex items-center gap-3 rounded-bar bg-surface p-3 shadow-float lg:border lg:border-border lg:p-4 lg:shadow-none">
-              <div className="min-w-0 pl-1">
+              <div className="hidden min-w-0 pl-1 sm:block">
                 <p className="text-caption text-text-muted">Harga</p>
                 <p className="text-price text-forest">{formatPrice(item.harga)}</p>
               </div>
-              <button type="button" onClick={onChat} className="btn-primary flex-1">
-                <MessageCircle size={20} strokeWidth={2} />
-                Chat Penjual
-              </button>
+              {isMine ? (
+                <p className="flex-1 rounded-control bg-cream px-3 py-3 text-center text-caption font-semibold text-text-muted">
+                  Ini barangmu sendiri
+                </p>
+              ) : (
+                <>
+                  <button type="button" onClick={onAsk} className="btn-secondary flex-1">
+                    <MessageCircle size={20} strokeWidth={2} />
+                    Tanya
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOrder}
+                    disabled={item.status !== 'tersedia'}
+                    className="btn-primary flex-1 disabled:opacity-40"
+                  >
+                    <ShoppingBag size={20} strokeWidth={2} />
+                    {item.status === 'tersedia' ? 'Pesan' : 'Tidak tersedia'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      <ChatSheet
+        open={chatOpen}
+        thread={activeThread}
+        onClose={() => setChatOpen(false)}
+      />
     </Page>
   )
 }

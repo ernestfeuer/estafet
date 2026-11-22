@@ -4,6 +4,10 @@
 
 export const CAMPUS_NAME = 'Universitas Negeri Makassar'
 
+// Empat langkah transaksi. "Diserahkan" adalah keadaan menunggu pembeli
+// menekan "Barang diterima"; hanya pembeli yang boleh menyelesaikannya.
+export const TRANSACTION_STEPS = ['Kesepakatan', 'Bertemu', 'Diserahkan', 'Selesai']
+
 export const CATEGORIES = ['Semua', 'Furnitur', 'Elektronik', 'Dapur', 'Buku', 'Lainnya']
 
 export const CONDITIONS = ['Seperti baru', 'Bagus', 'Cukup']
@@ -100,7 +104,44 @@ const FOTO_PRODUK = {
 const denganFoto = (daftar) =>
   daftar.map((item) => ({ ...item, foto: FOTO_PRODUK[item.id] }))
 
-export const items = denganFoto([
+// Sebagian barang punya bukti kondisi lengkap (3 foto + pengakuan kekurangan).
+// Sisanya sengaja dibiarkan kosong supaya peringatan "belum unggah bukti"
+// juga kelihatan saat demo. Foto memakai aset yang sama karena prototype
+// ini belum punya unggahan sungguhan.
+const BUKTI_KONDISI = {
+  i1: {
+    kekurangan: 'Kisi depan sedikit berdebu, sudah dibersihkan. Kabel masih original.',
+    checklist: { fungsiNormal: true, lengkap: true, pernahDiperbaiki: false },
+  },
+  i9: {
+    kekurangan: 'Satu tutup kaca retak tipis di pinggir, tidak bocor.',
+    checklist: { fungsiNormal: true, lengkap: false, pernahDiperbaiki: false },
+  },
+  b1: {
+    kekurangan: 'Ada catatan pensil di bab 2 dan 3, bisa dihapus.',
+    checklist: { fungsiNormal: true, lengkap: true, pernahDiperbaiki: false },
+  },
+}
+
+const denganBukti = (daftar) =>
+  daftar.map((item) => {
+    const bukti = BUKTI_KONDISI[item.id]
+    if (!bukti) return item
+    return {
+      ...item,
+      buktiKondisi: {
+        foto: {
+          depan: FOTO_PRODUK[item.id],
+          detail: FOTO_PRODUK[item.id],
+          cacat: FOTO_PRODUK[item.id],
+        },
+        kekurangan: bukti.kekurangan,
+        checklist: bukti.checklist,
+      },
+    }
+  })
+
+export const items = denganBukti(denganFoto([
   {
     id: 'i1',
     sellerId: 'u3',
@@ -281,9 +322,9 @@ export const items = denganFoto([
     status: 'tersedia',
     donasiOtomatis: false,
   },
-])
+]))
 
-export const books = denganFoto([
+export const books = denganBukti(denganFoto([
   {
     id: 'b1',
     sellerId: 'u5',
@@ -374,7 +415,7 @@ export const books = denganFoto([
     status: 'tersedia',
     donasiOtomatis: false,
   },
-])
+]))
 
 export const requests = [
   {
@@ -420,22 +461,38 @@ export const transactions = [
     id: 't1',
     itemId: 'i4',
     buyerId: 'u1',
+    sellerId: 'u5',
     status: 'Kesepakatan',
     waktu: 'Baru saja',
+    // Sisa penahanan ±20 jam supaya hitung mundur terlihat saat demo.
+    holdExpiresAt: Date.now() + 20 * 60 * 60 * 1000,
+    riwayat: [{ status: 'Kesepakatan', oleh: 'u1', waktu: Date.now() }],
   },
   {
     id: 't2',
     itemId: 'i2',
     buyerId: 'u3',
+    sellerId: 'u1',
     status: 'Bertemu',
     waktu: 'Kemarin',
+    riwayat: [
+      { status: 'Kesepakatan', oleh: 'u3', waktu: Date.now() - 86400000 },
+      { status: 'Bertemu', oleh: 'u3', waktu: Date.now() - 43200000 },
+    ],
   },
   {
     id: 't3',
     itemId: 'i11',
     buyerId: 'u4',
+    sellerId: 'u1',
     status: 'Selesai',
     waktu: '3 hari lalu',
+    riwayat: [
+      { status: 'Kesepakatan', oleh: 'u4', waktu: Date.now() - 259200000 },
+      { status: 'Bertemu', oleh: 'u4', waktu: Date.now() - 250000000 },
+      { status: 'Diserahkan', oleh: 'u1', waktu: Date.now() - 245000000 },
+      { status: 'Selesai', oleh: 'u4', waktu: Date.now() - 244000000 },
+    ],
   },
 ]
 
@@ -475,6 +532,37 @@ export const reviews = [
     skor: 5,
     komentar: 'Bukunya mulus banget, harganya bersahabat.',
     waktu: '3 minggu lalu',
+  },
+]
+
+// Percakapan internal (bukan WhatsApp). Satu thread = satu barang + satu pembeli.
+export const threads = [
+  {
+    id: 'th1',
+    itemId: 'i1',
+    buyerId: 'u1',
+    sellerId: 'u3',
+    createdAt: 'Kemarin',
+    updatedAt: 'Kemarin',
+  },
+]
+
+export const messages = [
+  {
+    id: 'm1',
+    threadId: 'th1',
+    senderId: 'u1',
+    teks: 'Halo, kipasnya masih ada?',
+    waktu: 'Kemarin 19.02',
+    dibaca: true,
+  },
+  {
+    id: 'm2',
+    threadId: 'th1',
+    senderId: 'u3',
+    teks: 'Masih ada, Kak. Bisa diambil di gerbang kampus.',
+    waktu: 'Kemarin 19.10',
+    dibaca: true,
   },
 ]
 
