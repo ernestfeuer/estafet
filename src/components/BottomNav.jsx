@@ -1,11 +1,13 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Home as HomeIcon, Package, Plus, Search, User } from 'lucide-react'
+import { Home as HomeIcon, Megaphone, Package, Plus, User } from 'lucide-react'
 
-// Lima slot sama lebar: Beranda, Dicari, Jual (tengah), Pesanan, Profil.
+// Lima slot sama lebar: Beranda, Papan Dicari, Jual (tengah), Pesanan, Profil.
 // Menu ditampilkan sebagai ikon saja supaya jarak antar ikon benar-benar rata.
+// Ikon Papan Dicari memakai Megaphone, bukan kaca pembesar, supaya tidak
+// tertukar dengan kolom pencarian di Beranda.
 const MENUS = [
   { to: '/', label: 'Beranda', icon: HomeIcon },
-  { to: '/dicari', label: 'Dicari', icon: Search },
+  { to: '/dicari', label: 'Papan Dicari', icon: Megaphone },
   { to: '/pesanan', label: 'Pesanan', icon: Package },
   { to: '/profil', label: 'Profil', icon: User },
 ]
@@ -13,9 +15,17 @@ const MENUS = [
 export default function BottomNav() {
   const { pathname } = useLocation()
 
-  // Navigasi disembunyikan di Detail barang dan Jual barang,
-  // karena kedua halaman itu sudah punya bar tombol melayang sendiri.
-  if (pathname.startsWith('/barang/') || pathname.startsWith('/jual')) return null
+  // Navigasi disembunyikan di Detail barang dan Jual barang, karena kedua
+  // halaman itu sudah punya bar tombol melayang sendiri. Halaman legal juga
+  // disembunyikan supaya teks panjang bisa dibaca sampai habis.
+  if (
+    pathname.startsWith('/barang/') ||
+    pathname.startsWith('/jual') ||
+    pathname === '/privasi' ||
+    pathname === '/ketentuan'
+  ) {
+    return null
+  }
 
   const isActive = (to) =>
     to === '/' ? pathname === '/' : pathname.startsWith(to)

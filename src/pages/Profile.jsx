@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import {
   BadgeCheck,
   ChevronRight,
+  FileText,
   HandHeart,
   Heart,
   History,
   Package,
   Settings,
+  ShieldCheck,
   Star,
 } from 'lucide-react'
 import Page from '../components/Page.jsx'
@@ -84,6 +86,16 @@ export default function Profile() {
               icon={<Settings size={20} strokeWidth={2} />}
               label="Pengaturan Akun"
               onClick={() => showToast('Halaman pengaturan masih dalam pengerjaan')}
+            />
+            <MenuRow
+              icon={<ShieldCheck size={20} strokeWidth={2} />}
+              label="Kebijakan Privasi"
+              to="/privasi"
+            />
+            <MenuRow
+              icon={<FileText size={20} strokeWidth={2} />}
+              label="Syarat & Ketentuan"
+              to="/ketentuan"
             />
           </nav>
 
@@ -204,18 +216,31 @@ function Switch({ checked, onChange }) {
   )
 }
 
-function MenuRow({ icon, label, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="card flex w-full items-center gap-3 p-3 text-left transition-colors duration-150 hover:bg-lime-tint"
-    >
+function MenuRow({ icon, label, onClick, to }) {
+  const isi = (
+    <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
         {icon}
       </span>
       <span className="flex-1 text-body font-semibold text-forest">{label}</span>
       <ChevronRight size={18} strokeWidth={2} className="text-text-muted" />
+    </>
+  )
+
+  const kelas =
+    'card flex w-full items-center gap-3 p-3 text-left transition-colors duration-150 hover:bg-lime-tint'
+
+  if (to) {
+    return (
+      <Link to={to} className={kelas}>
+        {isi}
+      </Link>
+    )
+  }
+
+  return (
+    <button type="button" onClick={onClick} className={kelas}>
+      {isi}
     </button>
   )
 }

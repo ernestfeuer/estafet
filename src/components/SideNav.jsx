@@ -1,5 +1,13 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Home as HomeIcon, Package, Plus, Search, Star, User } from 'lucide-react'
+import {
+  BookOpen,
+  Home as HomeIcon,
+  Megaphone,
+  Package,
+  Plus,
+  Star,
+  User,
+} from 'lucide-react'
 import Logo from './Logo.jsx'
 import SmartImage from './SmartImage.jsx'
 import { useApp } from '../context/AppContext.jsx'
@@ -7,9 +15,11 @@ import { formatRating } from '../utils/format.js'
 
 // Navigasi desktop: rel samping tetap, tampil hanya pada layar >= 1024 px.
 // Di ponsel navigasi bawah (BottomNav) yang dipakai, jadi tidak ada duplikasi.
+// Ikon Papan Dicari memakai Megaphone supaya tidak tertukar dengan kolom cari.
 const MENUS = [
   { to: '/', label: 'Beranda', icon: HomeIcon },
-  { to: '/dicari', label: 'Dicari', icon: Search },
+  { to: '/buku', label: 'Buku', icon: BookOpen },
+  { to: '/dicari', label: 'Papan Dicari', icon: Megaphone },
   { to: '/pesanan', label: 'Pesanan', icon: Package },
   { to: '/profil', label: 'Profil', icon: User },
 ]

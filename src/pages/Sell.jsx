@@ -5,6 +5,7 @@ import Page from '../components/Page.jsx'
 import PriceSuggestion from '../components/PriceSuggestion.jsx'
 import { CATEGORIES, CONDITIONS, HANDOVER_PLACES, MAJORS } from '../data/dummy.js'
 import { suggestPrice } from '../utils/suggestPrice.js'
+import { formatPrice } from '../utils/format.js'
 import { useApp } from '../context/AppContext.jsx'
 
 const SELL_CATEGORIES = CATEGORIES.filter((c) => c !== 'Semua')
@@ -311,6 +312,16 @@ export default function Sell() {
                 harga={form.harga}
                 onUse={(value) => setField('harga', String(value))}
               />
+              {Number(form.harga) > 0 && (
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-thumb bg-cream px-3 py-2">
+                  <span className="text-caption text-text-muted">
+                    Kamu terima
+                  </span>
+                  <span className="text-price text-forest">
+                    {formatPrice(form.harga)}
+                  </span>
+                </div>
+              )}
             </Field>
 
             {form.kategori === 'Buku' && (

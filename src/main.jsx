@@ -14,3 +14,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 )
+
+// Service worker hanya didaftarkan pada hasil build produksi.
+// Di mode pengembangan, cache akan menyulitkan saat berkas sering berubah.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Gagal mendaftar tidak boleh mengganggu pemakaian aplikasi.
+    })
+  })
+}

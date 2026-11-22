@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Armchair,
+  ArrowRight,
   BookOpen,
   LayoutGrid,
   Plug,
@@ -74,9 +75,10 @@ export default function Home() {
     return filtered
   }, [items, keyword, category, filter])
 
+  // Kategori sekarang hanya menyaring di tempat. Halaman Buku punya
+  // jalurnya sendiri supaya chip tidak melempar pengguna ke halaman lain.
   const onSelectCategory = (name) => {
     setCategory(name)
-    if (name === 'Buku') navigate('/buku')
   }
 
   return (
@@ -144,10 +146,26 @@ export default function Home() {
         })}
       </div>
 
+      {/* Jalur khusus buku: cari per jurusan dan semester */}
+      <Link
+        to="/buku"
+        className="mt-3 flex items-center gap-3 rounded-photo border border-border bg-surface p-3 transition-colors duration-150 hover:bg-lime-tint"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
+          <BookOpen size={20} strokeWidth={2} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-card text-forest">Buku kuliah semester ini</span>
+          <span className="block text-caption text-text-muted">
+            Cari sesuai jurusan dan semestermu
+          </span>
+        </span>
+        <ArrowRight size={18} strokeWidth={2} className="shrink-0 text-forest" />
+      </Link>
+
       <div className="mt-5 lg:mt-8">
         <h2 className="text-section text-forest lg:text-title">Terbaru di dekatmu</h2>
       </div>
-
       {visibleItems.length === 0 ? (
         <div className="card mt-4 p-6 text-center">
           <p className="text-body text-text-muted">
