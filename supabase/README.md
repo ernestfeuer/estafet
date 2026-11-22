@@ -50,5 +50,5 @@ setelah project Supabase dibuat.
 
 Berkas SQL sudah dijalankan pada Postgres sungguhan (PGlite/WASM) lewat
 `tools/smoke/uji-sql.cjs` di ruang kerja. Hasil terakhir: keempat berkas
-lolos, 23 policy, 15 fungsi, dan dua aturan bisnis di atas terbukti
+lolos, 23 policy, 13 fungsi, dan dua aturan bisnis di atas terbukti
 menolak input yang salah.

@@ -1,0 +1,73 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            MASALAH
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Barang layak pakai berakhir di tempat sampah
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 60, marginTop: 40 }}>
+            <Box style={{ width: 440, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 24, color: '#14301A', fontWeight: 'bold', lineHeight: 1.35 }}>
+                    Saat pindah atau wisuda, barang besar tidak punya tujuan.
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.6, marginTop: 20 }}>
+                    Meja belajar, kasur lipat, kulkas mini, rak buku. Ongkos kirim
+                    marketplace umum bisa lebih mahal daripada harga barangnya,
+                    sementara pembeli yang paling mungkin adalah adik tingkat di
+                    kampus yang sama. Barangnya masih layak, yang tidak ada adalah
+                    saluran yang dekat.
+                </Text>
+            </Box>
+
+            <Box style={{ width: 660, flexDirection: 'column' }}>
+                <Box style={{ flexDirection: 'row', gap: 20, paddingBottom: 24, borderBottom: '1px solid #DDE6C8' }}>
+                    <Text style={{ fontSize: 24, color: '#A4CF3A', fontWeight: 'bold', width: 40 }}>01</Text>
+                    <Box style={{ width: 600, flexDirection: 'column', gap: 6 }}>
+                        <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>
+                            Marketplace umum dibangun untuk pengiriman
+                        </Text>
+                        <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55 }}>
+                            Alurnya berpusat pada kurir dan ongkir, padahal meja 120 cm
+                            tidak masuk paket.
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 20, paddingTop: 24, paddingBottom: 24, borderBottom: '1px solid #DDE6C8' }}>
+                    <Text style={{ fontSize: 24, color: '#A4CF3A', fontWeight: 'bold', width: 40 }}>02</Text>
+                    <Box style={{ width: 600, flexDirection: 'column', gap: 6 }}>
+                        <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>
+                            Barang besar hanya masuk akal diambil sendiri
+                        </Text>
+                        <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55 }}>
+                            Ketemu di gerbang kampus, bayar di tempat, selesai dalam
+                            satu sore.
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 20, paddingTop: 24 }}>
+                    <Text style={{ fontSize: 24, color: '#A4CF3A', fontWeight: 'bold', width: 40 }}>03</Text>
+                    <Box style={{ width: 600, flexDirection: 'column', gap: 6 }}>
+                        <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>
+                            Pembeli takut barangnya rusak
+                        </Text>
+                        <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55 }}>
+                            Tanpa foto kondisi nyata, harga murah justru dibaca sebagai
+                            tanda barang bermasalah.
+                        </Text>
+                    </Box>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 1160, background: '#14301A', padding: 24, marginTop: 48, flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 20, color: '#F7F9EE', lineHeight: 1.5 }}>
+                Yang hilang bukan barangnya, tapi saluran yang dekat, jujur soal kondisi, dan tepercaya.
+            </Text>
+        </Box>
+    </Box>
+</Slide>

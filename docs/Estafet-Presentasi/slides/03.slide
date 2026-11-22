@@ -1,0 +1,69 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            DATA SURVEI
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            29 responden mengubah prioritas produk
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', marginTop: 40 }}>
+            <Box style={{ width: 380, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 88, color: '#14301A', fontWeight: 'bold', lineHeight: 1 }}>
+                    22<span style={{ fontSize: 40, color: '#5E6B55' }}>/29</span>
+                </Text>
+                <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold', lineHeight: 1.4, marginTop: 20 }}>
+                    Menjadikan foto kondisi nyata syarat utama
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 10 }}>
+                    Bukan harga, bukan pengiriman. Bukti visual adalah alasan pertama
+                    orang berani memesan.
+                </Text>
+            </Box>
+
+            <Box style={{ width: 1, height: 236, background: '#DDE6C8', marginLeft: 40, marginRight: 40 }} />
+
+            <Box style={{ width: 310, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 88, color: '#14301A', fontWeight: 'bold', lineHeight: 1 }}>
+                    21<span style={{ fontSize: 40, color: '#5E6B55' }}>/27</span>
+                </Text>
+                <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold', lineHeight: 1.4, marginTop: 20 }}>
+                    Menilai wajar buku bekas di bawah Rp 90.000
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 10 }}>
+                    Untuk buku Rp 150.000 yang dipakai satu semester. Rumus lama
+                    menawarkan Rp 95.000–115.000.
+                </Text>
+            </Box>
+
+            <Box style={{ width: 1, height: 236, background: '#DDE6C8', marginLeft: 40, marginRight: 40 }} />
+
+            <Box style={{ width: 290, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 88, color: '#14301A', fontWeight: 'bold', lineHeight: 1 }}>
+                    4<span style={{ fontSize: 40, color: '#5E6B55' }}>/29</span>
+                </Text>
+                <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold', lineHeight: 1.4, marginTop: 20 }}>
+                    Memilih chat sebagai kebutuhan utama
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 10 }}>
+                    Chat tetap dibangun, tapi sebagai pelengkap setelah pembeli
+                    percaya pada kondisi barang.
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 1160, background: '#14301A', padding: 22, marginTop: 36, flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 20, color: '#F7F9EE', lineHeight: 1.5 }}>
+                Prioritas bergeser: bukti kondisi dan harga wajar naik, chat turun jadi pelengkap.
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>
+                Sumber: survei 29 responden, estafet-master-plan.md
+            </Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>03</Text>
+        </Box>
+    </Box>
+</Slide>

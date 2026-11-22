@@ -10,3 +10,8 @@ dist
 .env.local
 .env.*.local
 !.env.example
+
+# Hasil render sementara untuk memeriksa slide
+docs/Estafet-Presentasi/preview
+docs/Estafet-Presentasi/.cache
+docs/Estafet-Presentasi/.slidep

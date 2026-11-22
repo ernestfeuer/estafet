@@ -1,0 +1,88 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            SOLUSI
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Tiga aturan yang membedakan Estafet
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', alignItems: 'stretch', marginTop: 40 }}>
+            <Box style={{ width: 340, background: '#FFFFFF', border: '1px solid #DDE6C8', borderRadius: 8, padding: 24, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 2, fontWeight: 'bold' }}>
+                    ATURAN 01
+                </Text>
+                <Text style={{ fontSize: 24, color: '#14301A', fontWeight: 'bold', lineHeight: 1.3, marginTop: 12 }}>
+                    Bukti kondisi wajib
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 12 }}>
+                    Tiga foto: depan, detail, dan bagian yang cacat. Ditambah
+                    pengakuan tertulis soal kekurangan dan fungsi.
+                </Text>
+                <Box style={{ background: '#EAF4D3', padding: 12, marginTop: 'auto' }}>
+                    <Text style={{ fontSize: 16, color: '#14301A', fontWeight: 'bold', lineHeight: 1.4 }}>
+                        Tanpa bukti lengkap, barang tidak bisa tayang.
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 24, color: '#A4CF3A', fontWeight: 'bold' }}>→</Text>
+            </Box>
+
+            <Box style={{ width: 340, background: '#FFFFFF', border: '1px solid #DDE6C8', borderRadius: 8, padding: 24, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 2, fontWeight: 'bold' }}>
+                    ATURAN 02
+                </Text>
+                <Text style={{ fontSize: 24, color: '#14301A', fontWeight: 'bold', lineHeight: 1.3, marginTop: 12 }}>
+                    Tahan 24 jam
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 12 }}>
+                    Menekan Pesan mengunci barang untuk satu pembeli selama 24 jam.
+                    Bertanya tidak mengunci apa pun.
+                </Text>
+                <Box style={{ background: '#EAF4D3', padding: 12, marginTop: 'auto' }}>
+                    <Text style={{ fontSize: 16, color: '#14301A', fontWeight: 'bold', lineHeight: 1.4 }}>
+                        Lewat 24 jam, barang kembali tersedia otomatis.
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 24, color: '#A4CF3A', fontWeight: 'bold' }}>→</Text>
+            </Box>
+
+            <Box style={{ width: 340, background: '#FFFFFF', border: '1px solid #DDE6C8', borderRadius: 8, padding: 24, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 2, fontWeight: 'bold' }}>
+                    ATURAN 03
+                </Text>
+                <Text style={{ fontSize: 24, color: '#14301A', fontWeight: 'bold', lineHeight: 1.3, marginTop: 12 }}>
+                    Serah-terima berstatus
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 12 }}>
+                    Kesepakatan, bertemu, diserahkan, selesai. Setiap perpindahan
+                    punya peran yang jelas.
+                </Text>
+                <Box style={{ background: '#EAF4D3', padding: 12, marginTop: 'auto' }}>
+                    <Text style={{ fontSize: 16, color: '#14301A', fontWeight: 'bold', lineHeight: 1.4 }}>
+                        Hanya pembeli yang boleh menutup transaksi.
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 40 }}>
+            <Box style={{ width: 4, height: 44, background: '#A4CF3A' }} />
+            <Text style={{ fontSize: 18, color: '#14301A', lineHeight: 1.5, width: 900 }}>
+                Aturan ini dijaga di dua tempat: validasi form di aplikasi, dan
+                fungsi database yang menolak input yang tidak lengkap.
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>Estafet · 22 November 2026</Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>04</Text>
+        </Box>
+    </Box>
+</Slide>

@@ -1,0 +1,72 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            DI BALIK LAYAR
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Aturan yang sama, ditegakkan tiga kali
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 28, marginTop: 26 }}>
+            <Box style={{ width: 176, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>1 · Layar</Text>
+                <Text style={{ fontSize: 14, color: '#5E6B55', marginTop: 4 }}>React</Text>
+            </Box>
+            <Box style={{ width: 956, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 17, color: '#14301A', lineHeight: 1.55 }}>
+                    Tombol yang tidak boleh dipakai disembunyikan, dan alasan penolakan
+                    ditulis apa adanya. Lapis tercepat, tetapi bisa dilewati siapa pun
+                    yang membuka alat pengembang.
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 18 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 28, marginTop: 18 }}>
+            <Box style={{ width: 176, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>2 · Fungsi</Text>
+                <Text style={{ fontSize: 14, color: '#5E6B55', marginTop: 4 }}>13 fungsi SQL</Text>
+            </Box>
+            <Box style={{ width: 956, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 17, color: '#14301A', lineHeight: 1.55 }}>
+                    Pesanan dibuat di dalam satu transaksi basis data: bukti kondisi wajib
+                    ada, satu barang hanya boleh punya satu transaksi aktif, dan status
+                    hanya bergerak oleh dua pihak yang terlibat.
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 18 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 28, marginTop: 18 }}>
+            <Box style={{ width: 176, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>3 · Tabel</Text>
+                <Text style={{ fontSize: 14, color: '#5E6B55', marginTop: 4 }}>10 tabel, 23 policy</Text>
+            </Box>
+            <Box style={{ width: 956, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 17, color: '#14301A', lineHeight: 1.55 }}>
+                    Baris hanya terbaca oleh orang yang berhak: percakapan oleh dua
+                    pesertanya, transaksi oleh pembeli dan penjualnya. Berlaku juga bila
+                    permintaan dibuat di luar aplikasi.
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 20, background: '#14301A', borderRadius: 8, paddingLeft: 24, paddingRight: 24, paddingTop: 18, paddingBottom: 18, marginTop: 22 }}>
+            <Box style={{ width: 8, height: 40, background: '#A4CF3A', borderRadius: 2 }} />
+            <Text style={{ fontSize: 19, color: '#F7F9EE', lineHeight: 1.4 }}>
+                Kalau lapis pertama dilewati, dua lapis di bawahnya tetap menolak — dan
+                penolakannya diuji, bukan diasumsikan.
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>
+                Estafet · 22 November 2026
+            </Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>11</Text>
+        </Box>
+    </Box>
+</Slide>

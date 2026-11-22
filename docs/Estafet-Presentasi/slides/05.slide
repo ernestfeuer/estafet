@@ -1,0 +1,57 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            TAMPILAN · 1 DARI 4
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Beranda: satu layar, tiga keputusan
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 48, marginTop: 32 }}>
+            <Box style={{ width: 307, border: '1px solid #DDE6C8', borderRadius: 8 }}>
+                <Image src="assets/beranda_atas.png" style={{ width: 305, height: 438, objectFit: 'cover' }} />
+            </Box>
+
+            <Box style={{ width: 805, flexDirection: 'column' }}>
+                <Box style={{ flexDirection: 'column', paddingBottom: 20, borderBottom: '1px solid #DDE6C8' }}>
+                    <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>
+                        Cari tanpa berpindah halaman
+                    </Text>
+                    <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 8 }}>
+                        Kata kunci, kategori, jarak, kondisi, dan urutan bekerja
+                        bersamaan. Mengganti kategori menyaring di tempat, bukan
+                        melempar pengguna ke halaman baru.
+                    </Text>
+                </Box>
+
+                <Box style={{ flexDirection: 'column', paddingTop: 20, paddingBottom: 20, borderBottom: '1px solid #DDE6C8' }}>
+                    <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>
+                        Buku punya jalur sendiri
+                    </Text>
+                    <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 8 }}>
+                        Kartu “Buku kuliah semester ini” membuka pencarian per
+                        jurusan dan semester, karena kebutuhan buku berbeda dari
+                        kebutuhan barang kos.
+                    </Text>
+                </Box>
+
+                <Box style={{ flexDirection: 'column', paddingTop: 20 }}>
+                    <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>
+                        Harga baru terlihat, hemat terasa
+                    </Text>
+                    <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 8 }}>
+                        Setiap kartu menampilkan harga jual, jarak dari kampus, dan
+                        kondisi. Barang yang sudah dipesan atau terjual dipudarkan
+                        supaya tidak menipu.
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>Estafet · 22 November 2026</Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>05</Text>
+        </Box>
+    </Box>
+</Slide>

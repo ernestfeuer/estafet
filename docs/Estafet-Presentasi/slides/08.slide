@@ -1,0 +1,72 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            TAMPILAN · 4 DARI 4
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Empat langkah, peran yang jelas
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 48, marginTop: 28 }}>
+            <Box style={{ width: 712, flexDirection: 'column' }}>
+                <Box style={{ flexDirection: 'row', gap: 16, paddingBottom: 14, borderBottom: '1px solid #DDE6C8' }}>
+                    <Text style={{ fontSize: 20, color: '#A4CF3A', fontWeight: 'bold', width: 32 }}>1</Text>
+                    <Box style={{ width: 660, flexDirection: 'column', gap: 4 }}>
+                        <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>Kesepakatan</Text>
+                        <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.5 }}>
+                            Pembeli memesan, barang ditahan 24 jam dengan hitung mundur.
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 16, paddingTop: 14, paddingBottom: 14, borderBottom: '1px solid #DDE6C8' }}>
+                    <Text style={{ fontSize: 20, color: '#A4CF3A', fontWeight: 'bold', width: 32 }}>2</Text>
+                    <Box style={{ width: 660, flexDirection: 'column', gap: 4 }}>
+                        <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>Bertemu</Text>
+                        <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.5 }}>
+                            Salah satu pihak menandai sudah janjian ketemu di lokasi serah-terima.
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 16, paddingTop: 14, paddingBottom: 14, borderBottom: '1px solid #DDE6C8' }}>
+                    <Text style={{ fontSize: 20, color: '#A4CF3A', fontWeight: 'bold', width: 32 }}>3</Text>
+                    <Box style={{ width: 660, flexDirection: 'column', gap: 4 }}>
+                        <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>Diserahkan</Text>
+                        <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.5 }}>
+                            Hanya penjual yang bisa menandai tahap ini. Pembatalan sepihak ditutup.
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 16, paddingTop: 14 }}>
+                    <Text style={{ fontSize: 20, color: '#A4CF3A', fontWeight: 'bold', width: 32 }}>4</Text>
+                    <Box style={{ width: 660, flexDirection: 'column', gap: 4 }}>
+                        <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>Selesai</Text>
+                        <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.5 }}>
+                            Hanya pembeli yang menekan “Barang diterima”. Barang jadi terjual.
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 16, marginTop: 22, alignItems: 'flex-start' }}>
+                    <Box style={{ width: 4, height: 44, background: '#A4CF3A' }} />
+                    <Text style={{ fontSize: 18, color: '#14301A', lineHeight: 1.5, width: 640 }}>
+                        Setiap perpindahan dicatat sebagai peristiwa, jadi riwayatnya
+                        tidak bisa ditimpa.
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 400, border: '1px solid #DDE6C8', borderRadius: 8 }}>
+                <Image src="assets/pesanan_kartu.png" style={{ width: 398, height: 336, objectFit: 'cover' }} />
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>Estafet · 22 November 2026</Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>08</Text>
+        </Box>
+    </Box>
+</Slide>

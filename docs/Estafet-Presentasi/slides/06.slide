@@ -1,0 +1,59 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            TAMPILAN · 2 DARI 4
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Bukti kondisi tidak bisa dilewati
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 48, marginTop: 32 }}>
+            <Box style={{ width: 592, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 26, color: '#14301A', fontWeight: 'bold', lineHeight: 1.35 }}>
+                    Pembeli berhak tahu kekurangannya sebelum memesan.
+                </Text>
+
+                <Box style={{ flexDirection: 'column', gap: 14, marginTop: 24 }}>
+                    <Box style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                        <Box style={{ width: 8, height: 8, background: '#A4CF3A', marginTop: 9 }} />
+                        <Text style={{ fontSize: 18, color: '#14301A', lineHeight: 1.5, width: 560 }}>
+                            Tiga foto wajib: tampak depan, detail dari dekat, dan
+                            bagian yang lecet atau rusak.
+                        </Text>
+                    </Box>
+                    <Box style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                        <Box style={{ width: 8, height: 8, background: '#A4CF3A', marginTop: 9 }} />
+                        <Text style={{ fontSize: 18, color: '#14301A', lineHeight: 1.5, width: 560 }}>
+                            Kolom kekurangan wajib diisi. Boleh ditulis “tidak ada”,
+                            tapi tidak boleh dikosongkan.
+                        </Text>
+                    </Box>
+                    <Box style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                        <Box style={{ width: 8, height: 8, background: '#A4CF3A', marginTop: 9 }} />
+                        <Text style={{ fontSize: 18, color: '#14301A', lineHeight: 1.5, width: 560 }}>
+                            Checklist fungsi dan kelengkapan, plus tanda bila barang
+                            pernah diperbaiki.
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ background: '#14301A', padding: 20, marginTop: 28 }}>
+                    <Text style={{ fontSize: 18, color: '#F7F9EE', lineHeight: 1.5 }}>
+                        Dijaga dua kali: form menolak submit, lalu fungsi database
+                        menolak menayangkan barang yang belum lengkap.
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 520, border: '1px solid #DDE6C8', borderRadius: 8 }}>
+                <Image src="assets/bukti_kondisi_kartu.png" style={{ width: 518, height: 425, objectFit: 'cover' }} />
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>Estafet · 22 November 2026</Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>06</Text>
+        </Box>
+    </Box>
+</Slide>

@@ -1,0 +1,65 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            TAMPILAN · 3 DARI 4
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Tanya tidak mengunci, Pesan menahan
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 48, marginTop: 28 }}>
+            <Box style={{ width: 732, flexDirection: 'column' }}>
+                <Box style={{ flexDirection: 'row', gap: 20, paddingBottom: 22, borderBottom: '1px solid #DDE6C8' }}>
+                    <Box style={{ width: 132 }}>
+                        <Text style={{ fontSize: 22, color: '#14301A', fontWeight: 'bold' }}>
+                            Tanya
+                        </Text>
+                        <Text style={{ fontSize: 16, color: '#5E6B55', marginTop: 4 }}>
+                            tidak mengunci
+                        </Text>
+                    </Box>
+                    <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, width: 580 }}>
+                        Membuka percakapan dengan penjual. Status barang tetap
+                        tersedia, jadi pembeli lain masih bisa memesan sementara
+                        kamu bertanya.
+                    </Text>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 20, paddingTop: 22, paddingBottom: 22, borderBottom: '1px solid #DDE6C8' }}>
+                    <Box style={{ width: 132 }}>
+                        <Text style={{ fontSize: 22, color: '#14301A', fontWeight: 'bold' }}>
+                            Pesan
+                        </Text>
+                        <Text style={{ fontSize: 16, color: '#5E6B55', marginTop: 4 }}>
+                            menahan 24 jam
+                        </Text>
+                    </Box>
+                    <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, width: 580 }}>
+                        Membuat transaksi, barang berubah jadi dipesan, dan hitung
+                        mundur berjalan. Kalau tidak dilanjutkan, pesanan batal
+                        sendiri dan barang kembali tersedia.
+                    </Text>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 16, marginTop: 22, alignItems: 'flex-start' }}>
+                    <Box style={{ width: 4, height: 64, background: '#B42318' }} />
+                    <Text style={{ fontSize: 18, color: '#14301A', lineHeight: 1.5, width: 640 }}>
+                        Sebelum diperbaiki, kedua tombol melakukan hal yang sama:
+                        barang langsung terkunci hanya karena ada yang bertanya.
+                        Penjual kehilangan calon pembeli tanpa pernah berjualan.
+                    </Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 380, border: '1px solid #DDE6C8', borderRadius: 8 }}>
+                <Image src="assets/chat_panel.png" style={{ width: 378, height: 400, objectFit: 'cover' }} />
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>Estafet · 22 November 2026</Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>07</Text>
+        </Box>
+    </Box>
+</Slide>

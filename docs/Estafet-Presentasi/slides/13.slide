@@ -1,0 +1,67 @@
+<Slide style={{ width: 1280, height: 720, background: '#14301A', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#A4CF3A', letterSpacing: 3, fontWeight: 'bold' }}>
+            BATASAN
+        </Text>
+        <Text style={{ fontSize: 40, color: '#F7F9EE', fontWeight: 'bold', lineHeight: 1.15, marginTop: 14 }}>
+            Yang belum selesai
+        </Text>
+        <Text style={{ fontSize: 18, color: '#C9D6BC', lineHeight: 1.5, marginTop: 12, width: 900 }}>
+            Tiga hal ini sengaja tidak saya klaim sudah beres. Menyebutnya lebih berguna
+            daripada menutupinya.
+        </Text>
+
+        <Box style={{ width: 1160, height: 1, background: '#2C4A31', marginTop: 24 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 36, marginTop: 26 }}>
+            <Box style={{ width: 340, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#A4CF3A', fontWeight: 'bold' }}>01</Text>
+                <Text style={{ fontSize: 20, color: '#F7F9EE', fontWeight: 'bold', marginTop: 8 }}>
+                    Belum ada pengguna sungguhan
+                </Text>
+                <Text style={{ fontSize: 16, color: '#C9D6BC', lineHeight: 1.55, marginTop: 8 }}>
+                    Semua alur diuji oleh saya sendiri. Uji coba lima sampai delapan
+                    mahasiswa baru dijadwalkan, belum dijalankan.
+                </Text>
+            </Box>
+
+            <Box style={{ width: 340, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#A4CF3A', fontWeight: 'bold' }}>02</Text>
+                <Text style={{ fontSize: 20, color: '#F7F9EE', fontWeight: 'bold', marginTop: 8 }}>
+                    Belum tersambung ke server
+                </Text>
+                <Text style={{ fontSize: 16, color: '#C9D6BC', lineHeight: 1.55, marginTop: 8 }}>
+                    Data masih di memori peramban. Skema, policy, dan fungsi basis data
+                    sudah ada dan dijalankan, tetapi belum dipakai aplikasi.
+                </Text>
+            </Box>
+
+            <Box style={{ width: 340, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#A4CF3A', fontWeight: 'bold' }}>03</Text>
+                <Text style={{ fontSize: 20, color: '#F7F9EE', fontWeight: 'bold', marginTop: 8 }}>
+                    Tanpa pembayaran dan notifikasi
+                </Text>
+                <Text style={{ fontSize: 16, color: '#C9D6BC', lineHeight: 1.55, marginTop: 8 }}>
+                    Uang tetap berpindah tunai saat bertemu. Pengingat hanya muncul ketika
+                    aplikasi dibuka, belum lewat notifikasi.
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 1160, flexDirection: 'column', marginTop: 'auto' }}>
+            <Box style={{ width: 1160, height: 1, background: '#2C4A31' }} />
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 28 }}>
+                <Box style={{ width: 8, height: 56, background: '#A4CF3A', borderRadius: 2 }} />
+                <Box style={{ width: 1000, flexDirection: 'column' }}>
+                    <Text style={{ fontSize: 22, color: '#F7F9EE', fontWeight: 'bold', lineHeight: 1.4 }}>
+                        Yang saya minta: satu kelas untuk diuji, dan penilaian apakah tiga aturan
+                        ini cukup menjaga kepercayaan.
+                    </Text>
+                    <Text style={{ fontSize: 16, color: '#A4CF3A', marginTop: 8 }}>
+                        Estafet · 22 November 2026
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+</Slide>

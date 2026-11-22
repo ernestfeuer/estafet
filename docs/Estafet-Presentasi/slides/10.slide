@@ -1,0 +1,63 @@
+<Slide style={{ width: 1280, height: 720, background: '#F7F9EE', padding: 60 }}>
+    <Box style={{ width: 1160, height: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 3, fontWeight: 'bold' }}>
+            HARGA
+        </Text>
+        <Text style={{ fontSize: 34, color: '#14301A', fontWeight: 'bold', lineHeight: 1.2, marginTop: 12 }}>
+            Harga yang tidak menakuti pembeli
+        </Text>
+        <Box style={{ width: 1160, height: 1, background: '#DDE6C8', marginTop: 16 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 56, marginTop: 34 }}>
+            <Box style={{ width: 664, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 14, color: '#5E6B55', letterSpacing: 2, fontWeight: 'bold' }}>
+                    RUMUS UMUM
+                </Text>
+                <Text style={{ fontSize: 38, color: '#5E6B55', fontWeight: 'bold', marginTop: 8 }}>
+                    Rp 95.000 – 115.000
+                </Text>
+                <Text style={{ fontSize: 18, color: '#5E6B55', lineHeight: 1.55, marginTop: 14 }}>
+                    Harga baru dikali faktor pemakaian dan faktor kondisi. Untuk buku
+                    Rp 150.000 yang dipakai enam bulan, hasilnya masih di atas yang
+                    mau dibayar pembeli.
+                </Text>
+
+                <Box style={{ width: 664, height: 1, background: '#DDE6C8', marginTop: 22 }} />
+
+                <Text style={{ fontSize: 14, color: '#14301A', letterSpacing: 2, fontWeight: 'bold', marginTop: 22 }}>
+                    SARAN ESTAFET
+                </Text>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 }}>
+                    <Text style={{ fontSize: 54, color: '#14301A', fontWeight: 'bold' }}>
+                        Rp 70.000 – 85.000
+                    </Text>
+                    <Box style={{ background: '#A4CF3A', borderRadius: 4, paddingLeft: 10, paddingRight: 10, paddingTop: 4, paddingBottom: 4 }}>
+                        <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>× 0,72</Text>
+                    </Box>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#14301A', lineHeight: 1.55, marginTop: 14 }}>
+                    21 dari 27 responden menilai wajar di bawah Rp 90.000 untuk buku
+                    sekondisi ini. Karena itu buku dikoreksi, kipas angin tidak —
+                    23 dari 29 menilai saran Rp 125.000 – 150.000 sudah wajar.
+                </Text>
+            </Box>
+
+            <Box style={{ width: 440, flexDirection: 'column' }}>
+                <Box style={{ width: 440, height: 362, border: '1px solid #DDE6C8', borderRadius: 8 }}>
+                    <Image src="assets/harga_saran.png" style={{ width: 438, height: 360, objectFit: 'cover' }} />
+                </Box>
+                <Text style={{ fontSize: 14, color: '#5E6B55', lineHeight: 1.5, marginTop: 12 }}>
+                    Saran harga dan opsi cepat laku muncul saat mengisi harga jual,
+                    bukan di halaman bantuan.
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto' }}>
+            <Text style={{ fontSize: 14, color: '#5E6B55' }}>
+                Estafet · 22 November 2026
+            </Text>
+            <Text style={{ fontSize: 14, color: '#14301A', fontWeight: 'bold' }}>10</Text>
+        </Box>
+    </Box>
+</Slide>

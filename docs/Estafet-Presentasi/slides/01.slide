@@ -1,0 +1,33 @@
+<Slide style={{ width: 1280, height: 720, background: '#14301A', padding: 0 }}>
+    <Box style={{ width: 1280, height: 720, padding: 60, justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Box style={{ width: 40, height: 4, background: '#A4CF3A' }} />
+            <Text style={{ fontSize: 14, color: '#A4CF3A', letterSpacing: 3, fontWeight: 'bold' }}>
+                SIDANG PROYEK · 22 NOVEMBER 2026
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'column', gap: 0 }}>
+            <Text style={{ fontSize: 96, color: '#F7F9EE', fontWeight: 'bold', lineHeight: 1.05 }}>
+                Estafet
+            </Text>
+            <Text style={{ fontSize: 30, color: '#EAF4D3', lineHeight: 1.4, marginTop: 20 }}>
+                Barang tidak dibuang, tapi diestafetkan.
+            </Text>
+            <Text style={{ fontSize: 18, color: '#C9D8B6', lineHeight: 1.6, marginTop: 16, width: 720 }}>
+                Pasar barang bekas mahasiswa yang mewajibkan bukti kondisi sebelum
+                barang tayang, menahan barang 24 jam saat dipesan, dan menutup
+                transaksi hanya oleh pembeli.
+            </Text>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <Text style={{ fontSize: 14, color: '#C9D8B6' }}>
+                Makassar · Universitas Negeri Makassar
+            </Text>
+            <Text style={{ fontSize: 14, color: '#C9D8B6' }}>
+                Prototipe React + Vite · 13 halaman
+            </Text>
+        </Box>
+    </Box>
+</Slide>
