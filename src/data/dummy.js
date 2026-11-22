@@ -123,6 +123,27 @@ const BUKTI_KONDISI = {
   },
 }
 
+// Foto bukti kondisi: tiga sudut berbeda supaya demo tidak menampilkan
+// gambar yang sama tiga kali. Varian detail dan kekurangan dibuat dari
+// foto aslinya (zoom, dan penanda untuk bagian yang cacat).
+const FOTO_BUKTI = {
+  i1: {
+    depan: '/produk/i1.jpg',
+    detail: '/produk/i1-detail.png',
+    cacat: '/produk/i1-cacat.png',
+  },
+  i9: {
+    depan: '/produk/i9.jpg',
+    detail: '/produk/i9-detail.png',
+    cacat: '/produk/i9-cacat.png',
+  },
+  b1: {
+    depan: '/produk/b1.jpg',
+    detail: '/produk/b1-detail.png',
+    cacat: '/produk/b1-cacat.png',
+  },
+}
+
 const denganBukti = (daftar) =>
   daftar.map((item) => {
     const bukti = BUKTI_KONDISI[item.id]
@@ -130,7 +151,7 @@ const denganBukti = (daftar) =>
     return {
       ...item,
       buktiKondisi: {
-        foto: {
+        foto: FOTO_BUKTI[item.id] || {
           depan: FOTO_PRODUK[item.id],
           detail: FOTO_PRODUK[item.id],
           cacat: FOTO_PRODUK[item.id],
