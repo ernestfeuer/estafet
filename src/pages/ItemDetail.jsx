@@ -1,0 +1,229 @@
+import { useNavigate, useParams } from 'react-router-dom'
+import {
+  ArrowLeft,
+  BadgeCheck,
+  BookOpen,
+  Clock,
+  Heart,
+  Layers,
+  MapPin,
+  MessageCircle,
+  Star,
+  Tag,
+} from 'lucide-react'
+import Page from '../components/Page.jsx'
+import SmartImage from '../components/SmartImage.jsx'
+import ProductImage from '../components/ProductImage.jsx'
+import Stepper from '../components/Stepper.jsx'
+import StatusChip from '../components/StatusChip.jsx'
+import { formatPrice, formatDistance, formatRating } from '../utils/format.js'
+import { useApp } from '../context/AppContext.jsx'
+
+const STEPS = ['Kesepakatan', 'Bertemu', 'Selesai']
+
+export default function ItemDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const {
+    getItem,
+    getUser,
+    favorites,
+    toggleFavorite,
+    transactions,
+    addTransaction,
+    setItemStatus,
+    showToast,
+    currentUser,
+  } = useApp()
+
+  const item = getItem(id)
+  const seller = item ? getUser(item.sellerId) : null
+
+  if (!item || !seller) {
+    return (
+      <Page>
+        <p className="mt-10 text-center text-body text-text-muted">
+          Barang tidak ditemukan.
+        </p>
+      </Page>
+    )
+  }
+
+  const isFavorite = favorites.includes(item.id)
+  const transaction = transactions.find((t) => t.itemId === item.id)
+  const stepIndex = transaction ? STEPS.indexOf(transaction.status) : 0
+  const hemat = item.hargaBaru > item.harga ? item.hargaBaru - item.harga : 0
+
+  const onChat = () => {
+    showToast('Fitur chat akan membuka WhatsApp penjual')
+    setItemStatus(item.id, 'dipesan')
+    addTransaction(item.id, currentUser.id, 'Kesepakatan')
+  }
+
+  return (
+    <Page withBar>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          aria-label="Kembali"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+        >
+          <ArrowLeft size={20} strokeWidth={2} />
+        </button>
+        <span className="flex-1 text-center text-body font-bold text-forest lg:text-left">
+          Detail barang
+        </span>
+        <button
+          type="button"
+          onClick={() => toggleFavorite(item.id)}
+          aria-label={isFavorite ? 'Hapus dari favorit' : 'Simpan ke favorit'}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface shadow-float transition-colors duration-150 hover:bg-lime-tint"
+        >
+          <Heart
+            size={20}
+            strokeWidth={2}
+            className={isFavorite ? 'fill-danger text-danger' : 'text-forest'}
+          />
+        </button>
+      </div>
+
+      {/* Desktop: foto menempel di kiri, informasi di kanan */}
+      <div className="mt-3 lg:grid lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-2">
+        <div className="lg:sticky lg:top-8">
+          <div className="relative overflow-hidden rounded-banner bg-lime-tint">
+            <ProductImage
+              item={item}
+              className={`aspect-square w-full ${item.status === 'tersedia' ? '' : 'opacity-60'}`}
+              iconSize={40}
+            />
+            <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+              <StatusChip status={item.status} />
+              <span className="inline-flex items-center rounded-chip bg-surface px-2.5 py-1 text-caption font-semibold text-forest">
+                {item.kondisi}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h1 className="mt-4 text-title text-forest lg:mt-0">{item.nama}</h1>
+          <p className="mt-1 text-hero text-forest">{formatPrice(item.harga)}</p>
+
+          {hemat > 0 && (
+            <p className="mt-2 inline-flex rounded-chip bg-lime-tint px-3 py-1.5 text-caption font-semibold text-forest">
+              Hemat {formatPrice(hemat)} dari harga baru {formatPrice(item.hargaBaru)}
+            </p>
+          )}
+
+          <p className="mt-3 text-body text-forest">{item.deskripsi}</p>
+
+          <div className="card mt-4 divide-y divide-border">
+            <InfoRow
+              icon={<Clock size={20} strokeWidth={2} />}
+              label="Lama pemakaian"
+              value={`${item.lamaPakaianBulan} bulan`}
+            />
+            <InfoRow
+              icon={<MapPin size={20} strokeWidth={2} />}
+              label="Lokasi serah-terima"
+              value={item.lokasiSerahTerima}
+            />
+            <InfoRow
+              icon={<MapPin size={20} strokeWidth={2} />}
+              label="Jarak dari kampus"
+              value={formatDistance(item.jarakM)}
+            />
+            {item.jurusan && (
+              <InfoRow
+                icon={<BookOpen size={20} strokeWidth={2} />}
+                label="Jurusan"
+                value={item.jurusan}
+              />
+            )}
+            {item.semester && (
+              <InfoRow
+                icon={<Layers size={20} strokeWidth={2} />}
+                label="Semester"
+                value={`Semester ${item.semester}`}
+              />
+            )}
+            {item.mataKuliah && (
+              <InfoRow
+                icon={<Tag size={20} strokeWidth={2} />}
+                label="Mata kuliah"
+                value={item.mataKuliah}
+              />
+            )}
+          </div>
+
+          <section className="card mt-4 p-4">
+            <div className="flex items-center gap-3">
+              <SmartImage
+                avatar={seller.avatar}
+                alt={seller.nama}
+                className="h-12 w-12 rounded-chip ring-2 ring-lime"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="text-card text-forest">{seller.nama}</p>
+                  {seller.terverifikasi && (
+                    <span className="inline-flex items-center gap-1 rounded-chip bg-success-bg px-2 py-1 text-caption font-semibold text-success">
+                      <BadgeCheck size={14} strokeWidth={2} />
+                      Terverifikasi Kampus
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-caption text-text-muted">
+                  {seller.jurusan} · Angkatan {seller.angkatan}
+                </p>
+                <p className="text-caption text-text-muted">{seller.kampus}</p>
+                <p className="mt-1 flex items-center gap-1 text-caption text-text-muted">
+                  <Star size={14} strokeWidth={2} className="fill-lime text-forest" />
+                  <span className="font-semibold text-forest">
+                    {formatRating(seller.rating)}
+                  </span>
+                  <span>· {seller.jumlahTerjual} barang terjual</span>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="card mt-4 p-4">
+            <h2 className="text-card text-forest">Proses serah-terima</h2>
+            <p className="mb-4 mt-1 text-caption text-text-muted">
+              Tiga langkah sederhana supaya kamu dan penjual satu paham.
+            </p>
+            <Stepper steps={STEPS} currentIndex={stepIndex < 0 ? 0 : stepIndex} />
+          </section>
+
+          {/* Ponsel: bar melayang di atas navigasi. Desktop: menempel di akhir kolom kanan. */}
+          <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:left-auto lg:mt-5 lg:w-full lg:max-w-none lg:translate-x-0 lg:px-0">
+            <div className="flex items-center gap-3 rounded-bar bg-surface p-3 shadow-float lg:border lg:border-border lg:p-4 lg:shadow-none">
+              <div className="min-w-0 pl-1">
+                <p className="text-caption text-text-muted">Harga</p>
+                <p className="text-price text-forest">{formatPrice(item.harga)}</p>
+              </div>
+              <button type="button" onClick={onChat} className="btn-primary flex-1">
+                <MessageCircle size={20} strokeWidth={2} />
+                Chat Penjual
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Page>
+  )
+}
+
+function InfoRow({ icon, label, value }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
+        {icon}
+      </span>
+      <span className="flex-1 text-body text-text-muted">{label}</span>
+      <span className="text-right text-body font-semibold text-forest">{value}</span>
+    </div>
+  )
+}

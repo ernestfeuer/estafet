@@ -1,0 +1,36 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import SideNav from './components/SideNav.jsx'
+import BottomNav from './components/BottomNav.jsx'
+import ToastHost from './components/Toast.jsx'
+import Home from './pages/Home.jsx'
+import ItemDetail from './pages/ItemDetail.jsx'
+import Sell from './pages/Sell.jsx'
+import Wanted from './pages/Wanted.jsx'
+import Books from './pages/Books.jsx'
+import Orders from './pages/Orders.jsx'
+import Profile from './pages/Profile.jsx'
+import Kindness from './pages/Kindness.jsx'
+
+export default function App() {
+  return (
+    <div className="min-h-screen bg-cream">
+      {/* Desktop: rel samping 260 px + kanvas lebar. Ponsel: tanpa rel, navigasi bawah. */}
+      <SideNav />
+      <div className="lg:pl-[260px]">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/barang/:id" element={<ItemDetail />} />
+          <Route path="/jual" element={<Sell />} />
+          <Route path="/dicari" element={<Wanted />} />
+          <Route path="/buku" element={<Books />} />
+          <Route path="/pesanan" element={<Orders />} />
+          <Route path="/profil" element={<Profile />} />
+          <Route path="/kebaikan" element={<Kindness />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <BottomNav />
+        <ToastHost />
+      </div>
+    </div>
+  )
+}

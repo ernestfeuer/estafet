@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream font-sans text-body text-forest antialiased;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-forest ring-offset-1 ring-offset-cream;
+  }
+}
+
+@layer components {
+  /* Tombol utama: lime + teks forest (lime tidak pernah jadi warna teks) */
+  .btn-primary {
+    @apply flex h-[52px] min-h-[52px] w-full items-center justify-center gap-2 rounded-chip bg-lime px-5 text-body font-bold text-forest transition-colors duration-150 hover:bg-lime-hover disabled:bg-border disabled:text-text-muted;
+  }
+  .btn-secondary {
+    @apply flex h-[52px] min-h-[52px] items-center justify-center gap-2 rounded-chip border-[1.5px] border-forest bg-surface px-5 text-body font-bold text-forest transition-colors duration-150 hover:bg-lime-tint;
+  }
+  .btn-dark {
+    @apply flex h-11 items-center justify-center gap-1.5 rounded-chip bg-forest px-4 text-caption font-bold text-white transition-colors duration-150 hover:bg-forest-soft;
+  }
+  .btn-text {
+    @apply flex min-h-[44px] items-center justify-center gap-1 rounded-chip px-3 text-body font-bold text-forest;
+  }
+  .field {
+    @apply h-[52px] w-full rounded-chip border border-border bg-surface px-4 text-body text-forest placeholder:text-text-muted focus:border-2 focus:border-forest;
+  }
+  .label {
+    @apply mb-1 block text-body font-semibold text-forest;
+  }
+  /* Kartu memakai garis, bukan bayangan */
+  .card {
+    @apply rounded-card border border-border bg-surface;
+  }
+  .chip {
+    @apply relative flex h-10 min-h-[40px] items-center gap-1.5 rounded-chip px-4 text-body font-medium transition-colors duration-150;
+  }
+  .chip-active {
+    @apply bg-lime text-forest;
+  }
+  .chip-idle {
+    @apply border border-border bg-surface text-forest;
+  }
+  .icon-circle {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest;
+  }
+  /* Area sentuh minimal 44 px tanpa mengubah ukuran visual elemen.
+     Dipakai untuk chip (40 px) dan saklar (56 x 32 px) yang ukurannya
+     ditetapkan DESIGN v2 bagian 6, sementara bagian 10 minta 44 px. */
+  .tap-44 {
+    position: relative;
+  }
+  .tap-44::after,
+  .chip::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: max(44px, 100%);
+    min-height: 44px;
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slideUp 200ms ease-out;
+}
+
+.animate-fade-down {
+  animation: fadeDown 180ms ease-out;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
