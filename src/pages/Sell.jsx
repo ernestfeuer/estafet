@@ -125,7 +125,7 @@ export default function Sell() {
       return
     }
 
-    addItem({
+    const dibuat = addItem({
       sellerId: currentUser.id,
       nama: form.nama.trim(),
       kategori: form.kategori,
@@ -151,6 +151,10 @@ export default function Sell() {
       semester: form.kategori === 'Buku' ? Number(form.semester) || undefined : undefined,
       mataKuliah: form.kategori === 'Buku' ? form.mataKuliah : undefined,
     })
+
+    // Aturan tayang diperiksa sekali lagi di lapisan data; kalau ditolak,
+    // jangan pindah halaman supaya pengguna melihat pesannya.
+    if (!dibuat) return
 
     showToast('Barangmu sudah dipasang!')
     navigate('/')

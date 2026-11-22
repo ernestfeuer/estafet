@@ -10,6 +10,7 @@ import {
   messages as dummyMessages,
   TRANSACTION_STEPS,
 } from '../data/dummy.js'
+import { repo } from '../lib/repo/index.js'
 
 const AppContext = createContext(null)
 
@@ -44,12 +45,7 @@ export function AppProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    const expired = transactions.filter(
-      (t) =>
-        t.status === 'Kesepakatan' &&
-        t.holdExpiresAt &&
-        t.holdExpiresAt <= nowTick
-    )
+    const expired = repo.kedaluwarsa(transactions, nowTick)
     if (expired.length === 0) return
 
     const expiredIds = new Set(expired.map((t) => t.id))
@@ -103,12 +99,24 @@ export function AppProvider({ children }) {
     )
   }, [])
 
-  const addItem = useCallback((newItem) => {
-    const id = 'new-' + (Date.now() % 100000)
-    const item = { ...newItem, id, status: 'tersedia' }
-    setItems((prev) => [item, ...prev])
-    return item
-  }, [])
+  // Barang baru masuk sebagai draft lalu ditayangkan lewat aturan yang sama
+  // dengan publish_item(): tanpa tiga foto dan pengakuan kondisi, tidak tayang.
+  const addItem = useCallback(
+    (newItem) => {
+      const id = 'new-' + (Date.now() % 100000)
+      const hasil = repo.publish({
+        item: { ...newItem, id, status: 'draft' },
+        userId: currentUser.id,
+      })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      setItems((prev) => [hasil.data, ...prev])
+      return hasil.data
+    },
+    [currentUser.id, showToast]
+  )
 
   const addRequest = useCallback((newRequest) => {
     const id = 'req-' + (Date.now() % 100000)
@@ -126,10 +134,7 @@ export function AppProvider({ children }) {
   // Barang yang sedang dalam transaksi aktif tidak boleh diubah statusnya
   // sepihak dari halaman Barang Saya.
   const adaTransaksiAktif = useCallback(
-    (itemId) =>
-      transactions.some(
-        (t) => t.itemId === itemId && !['Dibatalkan', 'Selesai'].includes(t.status)
-      ),
+    (itemId) => Boolean(repo.transaksiAktif(transactions, itemId)),
     [transactions]
   )
 
@@ -219,22 +224,21 @@ export function AppProvider({ children }) {
   const createOrder = useCallback(
     (itemId, buyerId) => {
       const item = items.find((i) => i.id === itemId)
-      if (!item || item.status !== 'tersedia') return null
+      const hasil = repo.pesan({ item, transactions, userId: buyerId })
+      if (!hasil.ok) return null
+      // Pembeli yang sama menekan "Pesan" dua kali: pakai transaksi yang ada.
+      if (!hasil.data.baru) return hasil.data.transaksi
 
-      const active = transactions.find(
-        (t) => t.itemId === itemId && t.status !== 'Dibatalkan'
-      )
-      if (active) return active.buyerId === buyerId ? active : null
-
+      const sekarang = Date.now()
       const transaction = {
         id: makeId('tr'),
         itemId,
         buyerId,
         sellerId: item.sellerId,
         status: 'Kesepakatan',
-        waktu: Date.now(),
-        holdExpiresAt: Date.now() + HOLD_MS,
-        riwayat: [{ status: 'Kesepakatan', oleh: buyerId, waktu: Date.now() }],
+        waktu: sekarang,
+        holdExpiresAt: sekarang + HOLD_MS,
+        riwayat: [{ status: 'Kesepakatan', oleh: buyerId, waktu: sekarang }],
       }
 
       setTransactions((prev) => [transaction, ...prev])
@@ -253,33 +257,18 @@ export function AppProvider({ children }) {
   const advanceTransaction = useCallback(
     (transactionId, actorId) => {
       const transaction = transactions.find((t) => t.id === transactionId)
-      if (!transaction) return null
+      const hasil = repo.majukan({ transaction, userId: actorId })
+      if (!hasil.ok) return null
 
-      const item = items.find((i) => i.id === transaction.itemId)
-      const sellerId = transaction.sellerId || item?.sellerId
-
-      let nextStatus = null
-      if (transaction.status === 'Kesepakatan') {
-        // Boleh keduanya: kesepakatan dianggap jalan setelah salah satu
-        // mengonfirmasi sudah janjian ketemu.
-        const pihakTerlibat =
-          actorId === sellerId || actorId === transaction.buyerId
-        nextStatus = pihakTerlibat ? 'Bertemu' : null
-      } else if (transaction.status === 'Bertemu') {
-        nextStatus = actorId === sellerId ? 'Diserahkan' : null
-      } else if (transaction.status === 'Diserahkan') {
-        nextStatus = actorId === transaction.buyerId ? 'Selesai' : null
-      }
-
-      if (!nextStatus) return null
-
+      const nextStatus = hasil.data.ke
+      const sekarang = Date.now()
       const updated = {
         ...transaction,
         status: nextStatus,
-        waktu: Date.now(),
+        waktu: sekarang,
         riwayat: [
           ...(transaction.riwayat || []),
-          { status: nextStatus, oleh: actorId, waktu: Date.now() },
+          { status: nextStatus, oleh: actorId, waktu: sekarang },
         ],
       }
 
@@ -287,34 +276,40 @@ export function AppProvider({ children }) {
         prev.map((t) => (t.id === transactionId ? updated : t))
       )
 
-      if (nextStatus === 'Selesai' && item) {
+      if (nextStatus === 'Selesai') {
         setItems((prev) =>
-          prev.map((i) => (i.id === item.id ? { ...i, status: 'terjual' } : i))
+          prev.map((i) =>
+            i.id === transaction.itemId ? { ...i, status: 'terjual' } : i
+          )
         )
       }
 
       return updated
     },
-    [transactions, items]
+    [transactions]
   )
 
   const cancelTransaction = useCallback(
     (transactionId, actorId) => {
       const transaction = transactions.find((t) => t.id === transactionId)
-      if (!transaction || transaction.status === 'Selesai') return null
-      if (transaction.status === 'Dibatalkan') return transaction
-      // Setelah barang diserahkan, pembatalan tidak boleh sepihak.
-      // Harus lewat konfirmasi pembeli atau jalur sengketa.
-      if (transaction.status === 'Diserahkan') return null
+      const hasil = repo.batal({ transaction, userId: actorId })
 
+      if (!hasil.ok) {
+        // Sudah dibatalkan sebelumnya: kembalikan apa adanya supaya riwayat
+        // tidak bertambah dua kali.
+        if (transaction?.status === 'Dibatalkan') return transaction
+        return null
+      }
+
+      const sekarang = Date.now()
       const updated = {
         ...transaction,
         status: 'Dibatalkan',
         alasanBatal: 'Dibatalkan pengguna',
-        waktu: Date.now(),
+        waktu: sekarang,
         riwayat: [
           ...(transaction.riwayat || []),
-          { status: 'Dibatalkan', oleh: actorId, waktu: Date.now() },
+          { status: 'Dibatalkan', oleh: actorId, waktu: sekarang },
         ],
       }
 
