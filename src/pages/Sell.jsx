@@ -89,7 +89,7 @@ export default function Sell() {
     setFoto((prev) => ({ ...prev, [key]: null }))
   }
 
-  const onSubmit = (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault()
 
     const required = [
@@ -125,7 +125,7 @@ export default function Sell() {
       return
     }
 
-    const dibuat = addItem({
+    const dibuat = await addItem({
       sellerId: currentUser.id,
       nama: form.nama.trim(),
       kategori: form.kategori,

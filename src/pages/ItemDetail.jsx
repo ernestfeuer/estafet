@@ -79,9 +79,9 @@ export default function ItemDetail() {
   }
 
   // "Pesan" baru menahan barang 24 jam dan membuat transaksi.
-  const onOrder = () => {
+  const onOrder = async () => {
     if (isMine) return
-    const created = createOrder(item.id, currentUser.id)
+    const created = await createOrder(item.id, currentUser.id)
     if (!created) {
       showToast('Barang ini sedang tidak tersedia')
       return

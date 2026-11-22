@@ -102,8 +102,8 @@ export default function Orders() {
     return null
   }
 
-  const onAdvance = (transaction) => {
-    const updated = advanceTransaction(transaction.id, currentUser.id)
+  const onAdvance = async (transaction) => {
+    const updated = await advanceTransaction(transaction.id, currentUser.id)
     if (!updated) {
       showToast('Kamu belum bisa memajukan status ini')
       return
@@ -116,8 +116,8 @@ export default function Orders() {
     }
   }
 
-  const onCancel = (transaction) => {
-    const updated = cancelTransaction(transaction.id, currentUser.id)
+  const onCancel = async (transaction) => {
+    const updated = await cancelTransaction(transaction.id, currentUser.id)
     if (updated) showToast('Pesanan dibatalkan')
   }
 

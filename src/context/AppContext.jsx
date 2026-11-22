@@ -45,34 +45,39 @@ export function AppProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    const expired = repo.kedaluwarsa(transactions, nowTick)
-    if (expired.length === 0) return
+    let dibatalkan = false
+    repo.kedaluwarsa(transactions, nowTick).then((expired) => {
+      if (dibatalkan || expired.length === 0) return
 
-    const expiredIds = new Set(expired.map((t) => t.id))
-    const expiredItemIds = new Set(expired.map((t) => t.itemId))
+      const expiredIds = new Set(expired.map((t) => t.id))
+      const expiredItemIds = new Set(expired.map((t) => t.itemId))
 
-    setTransactions((prev) =>
-      prev.map((t) =>
-        expiredIds.has(t.id)
-          ? {
-              ...t,
-              status: 'Dibatalkan',
-              alasanBatal: 'Penahanan 24 jam berakhir',
-              riwayat: [
-                ...(t.riwayat || []),
-                { status: 'Dibatalkan', oleh: 'sistem', waktu: Date.now() },
-              ],
-            }
-          : t
+      setTransactions((prev) =>
+        prev.map((t) =>
+          expiredIds.has(t.id)
+            ? {
+                ...t,
+                status: 'Dibatalkan',
+                alasanBatal: 'Penahanan 24 jam berakhir',
+                riwayat: [
+                  ...(t.riwayat || []),
+                  { status: 'Dibatalkan', oleh: 'sistem', waktu: Date.now() },
+                ],
+              }
+            : t
+        )
       )
-    )
-    setItems((prev) =>
-      prev.map((item) =>
-        expiredItemIds.has(item.id) && item.status === 'dipesan'
-          ? { ...item, status: 'tersedia' }
-          : item
+      setItems((prev) =>
+        prev.map((item) =>
+          expiredItemIds.has(item.id) && item.status === 'dipesan'
+            ? { ...item, status: 'tersedia' }
+            : item
+        )
       )
-    )
+    })
+    return () => {
+      dibatalkan = true
+    }
   }, [transactions, nowTick])
 
   const showToast = useCallback((message) => {
@@ -102,9 +107,9 @@ export function AppProvider({ children }) {
   // Barang baru masuk sebagai draft lalu ditayangkan lewat aturan yang sama
   // dengan publish_item(): tanpa tiga foto dan pengakuan kondisi, tidak tayang.
   const addItem = useCallback(
-    (newItem) => {
+    async (newItem) => {
       const id = 'new-' + (Date.now() % 100000)
-      const hasil = repo.publish({
+      const hasil = await repo.publish({
         item: { ...newItem, id, status: 'draft' },
         userId: currentUser.id,
       })
@@ -222,9 +227,9 @@ export function AppProvider({ children }) {
 
   // "Pesan" menahan barang 24 jam dan membuat transaksi.
   const createOrder = useCallback(
-    (itemId, buyerId) => {
+    async (itemId, buyerId) => {
       const item = items.find((i) => i.id === itemId)
-      const hasil = repo.pesan({ item, transactions, userId: buyerId })
+      const hasil = await repo.pesan({ item, transactions, userId: buyerId })
       if (!hasil.ok) return null
       // Pembeli yang sama menekan "Pesan" dua kali: pakai transaksi yang ada.
       if (!hasil.data.baru) return hasil.data.transaksi
@@ -255,9 +260,9 @@ export function AppProvider({ children }) {
   // Bertemu -> Diserahkan (hanya penjual)
   // Diserahkan -> Selesai (hanya pembeli, lewat "Barang diterima")
   const advanceTransaction = useCallback(
-    (transactionId, actorId) => {
+    async (transactionId, actorId) => {
       const transaction = transactions.find((t) => t.id === transactionId)
-      const hasil = repo.majukan({ transaction, userId: actorId })
+      const hasil = await repo.majukan({ transaction, userId: actorId })
       if (!hasil.ok) return null
 
       const nextStatus = hasil.data.ke
@@ -290,9 +295,9 @@ export function AppProvider({ children }) {
   )
 
   const cancelTransaction = useCallback(
-    (transactionId, actorId) => {
+    async (transactionId, actorId) => {
       const transaction = transactions.find((t) => t.id === transactionId)
-      const hasil = repo.batal({ transaction, userId: actorId })
+      const hasil = await repo.batal({ transaction, userId: actorId })
 
       if (!hasil.ok) {
         // Sudah dibatalkan sebelumnya: kembalikan apa adanya supaya riwayat

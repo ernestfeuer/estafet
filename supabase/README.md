@@ -1,8 +1,9 @@
 # Kerangka database Estafet
 
-Empat berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
+Lima berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
 Belum ada kredensial di repo ini; semuanya masih bisa dijalankan kapan saja
-setelah project Supabase dibuat.
+setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
+`PANDUAN-SUPABASE.md` di akar proyek.
 
 | Urutan | Berkas | Isi |
 |---|---|---|
@@ -10,6 +11,7 @@ setelah project Supabase dibuat.
 | 2 | `002_rls.sql` | Row Level Security: 23 policy + pencabutan hak `UPDATE` pada kolom status |
 | 3 | `003_functions.sql` | RPC: `publish_item`, `start_inquiry`, `create_order`, `advance_transaction`, `cancel_transaction`, `expire_holds`, `mark_thread_read` |
 | 4 | `004_seed.sql` | 5 akun demo, 6 barang, 18 foto, 3 permintaan, 1 percakapan, 2 transaksi, 1 ulasan |
+| 5 | `005_storage.sql` | Bucket `item-photos` (5 MB, hanya JPEG/PNG/WebP) + 4 policy: baca publik, unggah/ganti/hapus hanya di folder sendiri |
 
 ## Aturan yang ditegakkan database, bukan hanya tampilan
 
@@ -31,8 +33,9 @@ setelah project Supabase dibuat.
 ## Setelah ditempel
 
 1. Aktifkan **Authentication → Email** di Supabase.
-2. Buat bucket Storage `item-photos` (public read), lalu ganti kolom
-   `item_photos.url` dengan URL bucket tersebut.
+2. Bucket Storage dibuat oleh `005_storage.sql`; setelah itu ganti kolom
+   `item_photos.url` dengan URL bucket tersebut (atau biarkan adapter yang
+   mengisinya saat unggah).
 3. Jadwalkan `select expire_holds();` tiap 10 menit lewat `pg_cron`:
 
    ```sql
@@ -42,13 +45,21 @@ setelah project Supabase dibuat.
 4. Isi `.env.local` aplikasi:
 
    ```
+   VITE_DATA_SOURCE=supabase
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_ANON_KEY=eyJ...
    ```
 
+   Selama `VITE_DATA_SOURCE` masih `memori`, aplikasi berjalan penuh tanpa
+   jaringan dan kunci di atas tidak dipakai.
+
 ## Cara menguji berkas ini tanpa Supabase
 
-Berkas SQL sudah dijalankan pada Postgres sungguhan (PGlite/WASM) lewat
+Berkas 001–004 sudah dijalankan pada Postgres sungguhan (PGlite/WASM) lewat
 `tools/smoke/uji-sql.cjs` di ruang kerja. Hasil terakhir: keempat berkas
 lolos, 23 policy, 13 fungsi, dan dua aturan bisnis di atas terbukti
 menolak input yang salah.
+
+`005_storage.sql` tidak ikut uji itu karena memakai skema `storage` milik
+Supabase, yang tidak ada di Postgres biasa. Berkas itu baru terbukti benar
+setelah dijalankan di proyek Supabase sungguhan.
