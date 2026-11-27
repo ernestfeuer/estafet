@@ -1,6 +1,6 @@
 # Kerangka database Estafet
 
-Tujuh berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
+Delapan berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
 Belum ada kredensial di repo ini; semuanya masih bisa dijalankan kapan saja
 setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 `PANDUAN-SUPABASE.md` di akar proyek.
@@ -14,6 +14,7 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 | 5 | `005_storage.sql` | Bucket `item-photos` (5 MB, hanya JPEG/PNG/WebP) + 4 policy: baca publik, unggah/ganti/hapus hanya di folder sendiri |
 | 6 | `006_grants.sql` | Hak akses tabel untuk peran `authenticated` (wajib kalau tabel dibuat lewat MCP, bukan SQL Editor) |
 | 7 | `007_status_barang.sql` | RPC `tandai_status_barang`: ubah status dari Barang Saya tanpa menimpa status yang sedang ditransaksikan |
+| 8 | `008_auth_profile.sql` | Trigger `on_auth_user_created`: membuat `public.profiles` otomatis untuk pengguna baru email/Google |
 
 ## Aturan yang ditegakkan database, bukan hanya tampilan
 
@@ -35,16 +36,21 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 ## Setelah ditempel
 
 1. Aktifkan **Authentication → Email** di Supabase.
-2. Bucket Storage dibuat oleh `005_storage.sql`; setelah itu ganti kolom
+2. Untuk Google, aktifkan provider **Authentication → Providers → Google**,
+   isi Client ID/Secret dari Google Cloud, dan daftarkan
+   `https://<project>.supabase.co/auth/v1/callback` sebagai *Authorized
+   redirect URI*. Tambahkan origin aplikasi ke *Authorized JavaScript origins*
+   dan ke *URL Configuration → Redirect URLs* dengan akhiran `/auth/callback`.
+3. Bucket Storage dibuat oleh `005_storage.sql`; setelah itu ganti kolom
    `item_photos.url` dengan URL bucket tersebut (atau biarkan adapter yang
    mengisinya saat unggah).
-3. Jadwalkan `select expire_holds();` tiap 10 menit lewat `pg_cron`:
+4. Jadwalkan `select expire_holds();` tiap 10 menit lewat `pg_cron`:
 
    ```sql
    select cron.schedule('expire-holds', '*/10 * * * *', $$ select expire_holds(); $$);
    ```
 
-4. Isi `.env.local` aplikasi:
+5. Isi `.env.local` aplikasi:
 
    ```
    VITE_DATA_SOURCE=supabase
@@ -57,10 +63,10 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 
 ## Cara menguji berkas ini tanpa Supabase
 
-Berkas 001–004 sudah dijalankan pada Postgres sungguhan (PGlite/WASM) lewat
-`tools/smoke/uji-sql.cjs` di ruang kerja. Hasil terakhir: keempat berkas
-lolos, 23 policy, 13 fungsi, dan dua aturan bisnis di atas terbukti
-menolak input yang salah.
+Berkas 001–004 dan 008 sudah dijalankan pada Postgres sungguhan
+(PGlite/WASM) lewat `tools/smoke/uji-sql.cjs` di ruang kerja. Hasil terakhir:
+lima berkas lolos, 23 policy, 14 fungsi, profil pengguna baru dibuat
+otomatis, dan dua aturan bisnis di atas terbukti menolak input yang salah.
 
 `005_storage.sql` tidak ikut uji itu karena memakai skema `storage` milik
 Supabase, yang tidak ada di Postgres biasa. Berkas itu baru terbukti benar

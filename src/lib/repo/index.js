@@ -61,6 +61,12 @@ const memori = {
   async masuk() {
     return berhasil(null)
   },
+  async daftar() {
+    return berhasil({ user: null, butuhKonfirmasi: false })
+  },
+  async masukGoogle() {
+    return berhasil({ url: null })
+  },
   async keluar() {},
 
   async tanya({ itemId, userId, sellerId }) {

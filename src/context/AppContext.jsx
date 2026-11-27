@@ -170,6 +170,35 @@ export function AppProvider({ children }) {
     [muatData, showToast]
   )
 
+  const daftar = useCallback(
+    async ({ email, password, nama }) => {
+      const hasil = await repo.daftar({ email, password, nama })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return false
+      }
+      if (hasil.data.butuhKonfirmasi) {
+        showToast('Akun dibuat. Cek email untuk verifikasi, lalu masuk.')
+        return 'konfirmasi'
+      }
+      setAuthUser(hasil.data.user)
+      await muatData()
+      return true
+    },
+    [muatData, showToast]
+  )
+
+  const masukGoogle = useCallback(async () => {
+    const hasil = await repo.masukGoogle()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return false
+    }
+    // signInWithOAuth mengarahkan browser ke Google; tidak ada state yang
+    // perlu diset di sini. onAuthStateChange akan menerima sesi saat balik.
+    return true
+  }, [showToast])
+
   const keluar = useCallback(async () => {
     await repo.keluar()
     setAuthUser(null)
@@ -487,6 +516,8 @@ export function AppProvider({ children }) {
       memuat,
       namaSumber,
       masuk,
+      daftar,
+      masukGoogle,
       keluar,
       getUser,
       getItem,
@@ -521,6 +552,8 @@ export function AppProvider({ children }) {
       authUser,
       memuat,
       masuk,
+      daftar,
+      masukGoogle,
       keluar,
       getUser,
       getItem,

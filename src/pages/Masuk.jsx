@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, LockKeyhole, Mail } from 'lucide-react'
+import { ArrowRight, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 
 const DEMO = [
@@ -10,17 +10,72 @@ const DEMO = [
   { email: 'daffa@estafet.demo', nama: 'Daffa Ramadhan' },
 ]
 
+// Akun demo sengaja disembunyikan di produksi. Aktifkan hanya untuk sidang
+// lewat VITE_TAMPIL_DEMO=true bila memang diperlukan.
+const TAMPIL_DEMO =
+  import.meta.env.DEV || import.meta.env.VITE_TAMPIL_DEMO === 'true'
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" className="h-5 w-5 shrink-0">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.45 38.64 46.98 32.18 46.98 24.55z" />
+      <path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.75 24c0-1.6.27-3.15.77-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  )
+}
+
 export default function Masuk() {
-  const { masuk } = useApp()
-  const [email, setEmail] = useState('agus@estafet.demo')
-  const [password, setPassword] = useState('estafet123')
+  const { masuk, daftar, masukGoogle, showToast } = useApp()
+  const [mode, setMode] = useState('masuk')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [nama, setNama] = useState('')
   const [sibuk, setSibuk] = useState(false)
+  const [googleSibuk, setGoogleSibuk] = useState(false)
+
+  const daftarMode = mode === 'daftar'
+
+  const gantiMode = () => {
+    setMode((prev) => (prev === 'masuk' ? 'daftar' : 'masuk'))
+    setPassword('')
+  }
 
   const onSubmit = async (event) => {
     event.preventDefault()
+    if (password.length < 6) {
+      showToast('Kata sandi minimal 6 karakter')
+      return
+    }
     setSibuk(true)
-    await masuk(email.trim(), password)
-    setSibuk(false)
+    try {
+      if (daftarMode) {
+        const hasil = await daftar({
+          email: email.trim(),
+          password,
+          nama: nama.trim(),
+        })
+        if (hasil === 'konfirmasi') {
+          setMode('masuk')
+          setPassword('')
+        }
+      } else {
+        await masuk(email.trim(), password)
+      }
+    } finally {
+      setSibuk(false)
+    }
+  }
+
+  const onGoogle = async () => {
+    setGoogleSibuk(true)
+    try {
+      await masukGoogle()
+    } finally {
+      // Browser akan meninggalkan halaman ini bila pengalihan berhasil.
+      setGoogleSibuk(false)
+    }
   }
 
   return (
@@ -36,12 +91,50 @@ export default function Masuk() {
           </div>
         </div>
 
-        <h1 className="mt-8 text-2xl font-bold text-forest">Masuk ke akunmu</h1>
+        <h1 className="mt-8 text-2xl font-bold text-forest">
+          {daftarMode ? 'Buat akun Estafet' : 'Masuk ke akunmu'}
+        </h1>
         <p className="mt-2 text-body text-slate-600">
-          Percakapan dan pesanan tersimpan di server, jadi bisa dilanjutkan dari perangkat lain.
+          {daftarMode
+            ? 'Daftar dengan email atau lanjut lebih cepat memakai akun Google.'
+            : 'Percakapan dan pesanan tersimpan di server, jadi bisa dilanjutkan dari perangkat lain.'}
         </p>
 
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <button
+          type="button"
+          onClick={onGoogle}
+          disabled={googleSibuk || sibuk}
+          className="btn-secondary mt-6 flex w-full items-center justify-center gap-3 disabled:opacity-60"
+        >
+          <GoogleIcon />
+          {googleSibuk ? 'Membuka Google…' : 'Lanjut dengan Google'}
+        </button>
+
+        <div className="my-5 flex items-center gap-3 text-caption text-slate-400">
+          <span className="h-px flex-1 bg-border" />
+          atau dengan email
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <form onSubmit={onSubmit} className="space-y-4">
+          {daftarMode && (
+            <label className="block">
+              <span className="mb-1.5 block text-caption font-semibold text-forest">Nama</span>
+              <span className="flex items-center gap-2 rounded-chip border border-border bg-surface px-3">
+                <UserRound size={18} className="shrink-0 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  autoComplete="name"
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  placeholder="Nama yang ingin ditampilkan"
+                  className="h-12 w-full bg-transparent text-body text-forest outline-none"
+                />
+              </span>
+            </label>
+          )}
+
           <label className="block">
             <span className="mb-1.5 block text-caption font-semibold text-forest">Email</span>
             <span className="flex items-center gap-2 rounded-chip border border-border bg-surface px-3">
@@ -64,7 +157,8 @@ export default function Masuk() {
               <input
                 type="password"
                 required
-                autoComplete="current-password"
+                minLength={6}
+                autoComplete={daftarMode ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="h-12 w-full bg-transparent text-body text-forest outline-none"
@@ -72,35 +166,53 @@ export default function Masuk() {
             </span>
           </label>
 
-          <button type="submit" disabled={sibuk} className="btn-primary flex w-full items-center justify-center gap-2 disabled:opacity-60">
-            {sibuk ? 'Memeriksa…' : 'Masuk'}
+          <button
+            type="submit"
+            disabled={sibuk || googleSibuk}
+            className="btn-primary flex w-full items-center justify-center gap-2 disabled:opacity-60"
+          >
+            {sibuk ? 'Memeriksa…' : daftarMode ? 'Buat akun' : 'Masuk'}
             {!sibuk && <ArrowRight size={18} strokeWidth={2} />}
           </button>
         </form>
 
-        <div className="mt-7 border-t border-border pt-5">
-          <p className="text-caption font-semibold text-forest">Akun demo untuk sidang</p>
-          <p className="mt-1 text-caption text-slate-500">Kata sandi semua: estafet123</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {DEMO.map((akun) => (
-              <button
-                key={akun.email}
-                type="button"
-                onClick={() => {
-                  setEmail(akun.email)
-                  setPassword('estafet123')
-                }}
-                className={`rounded-chip border px-3 py-1.5 text-caption font-semibold ${
-                  email === akun.email
-                    ? 'border-lime bg-lime-tint text-forest'
-                    : 'border-border text-slate-600'
-                }`}
-              >
-                {akun.nama.split(' ')[0]}
-              </button>
-            ))}
+        <p className="mt-5 text-center text-caption text-slate-600">
+          {daftarMode ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
+          <button
+            type="button"
+            onClick={gantiMode}
+            className="font-bold text-forest underline underline-offset-2"
+          >
+            {daftarMode ? 'Masuk' : 'Daftar'}
+          </button>
+        </p>
+
+        {TAMPIL_DEMO && (
+          <div className="mt-7 border-t border-border pt-5">
+            <p className="text-caption font-semibold text-forest">Akun demo untuk sidang</p>
+            <p className="mt-1 text-caption text-slate-500">Kata sandi semua: estafet123</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {DEMO.map((akun) => (
+                <button
+                  key={akun.email}
+                  type="button"
+                  onClick={() => {
+                    setMode('masuk')
+                    setEmail(akun.email)
+                    setPassword('estafet123')
+                  }}
+                  className={`rounded-chip border px-3 py-1.5 text-caption font-semibold ${
+                    email === akun.email
+                      ? 'border-lime bg-lime-tint text-forest'
+                      : 'border-border text-slate-600'
+                  }`}
+                >
+                  {akun.nama.split(' ')[0]}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <p className="mt-6 text-center text-caption text-slate-400">
           Kunci yang dipakai aplikasi hanya publishable key, dibatasi aturan basis data.

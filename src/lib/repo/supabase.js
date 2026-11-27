@@ -231,6 +231,36 @@ export const repoSupabase = {
     return berhasil(data.user)
   },
 
+  async daftar({ email, password, nama }) {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          nama: String(nama || '').trim() || email.split('@')[0],
+          avatar: 'gunung',
+        },
+      },
+    })
+    if (error) return gagal('DAFTAR_GAGAL', error.message)
+    // Tanpa sesi berarti Supabase masih menunggu verifikasi email.
+    if (!data.session) return berhasil({ user: data.user, butuhKonfirmasi: true })
+    return berhasil({ user: data.user, butuhKonfirmasi: false })
+  },
+
+  async masukGoogle() {
+    const redirectTo = `${window.location.origin}/auth/callback`
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: { prompt: 'select_account' },
+      },
+    })
+    if (error) return gagal('GOOGLE_GAGAL', error.message)
+    return berhasil({ url: data.url })
+  },
+
   async keluar() {
     const { error } = await supabase.auth.signOut()
     if (error) throw new Error(error.message)

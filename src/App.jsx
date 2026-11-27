@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import SideNav from './components/SideNav.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import ToastHost from './components/Toast.jsx'
@@ -14,10 +14,16 @@ import Legal from './pages/Legal.jsx'
 import Favorites from './pages/Favorites.jsx'
 import MyItems from './pages/MyItems.jsx'
 import Masuk from './pages/Masuk.jsx'
+import AuthCallback from './pages/AuthCallback.jsx'
 import { useApp } from './context/AppContext.jsx'
 
 export default function App() {
   const { authUser, memuat, namaSumber } = useApp()
+  const lokasi = useLocation()
+
+  // Halaman balikan OAuth harus bisa jalan sebelum pengecekan sesi,
+  // kalau tidak pengguna akan dikirim ke halaman masuk lagi.
+  if (lokasi.pathname === '/auth/callback') return <AuthCallback />
 
   // Mode Supabase mensyaratkan sesi. Mode memori tetap bisa dibuka tanpa login.
   if (namaSumber === 'supabase') {

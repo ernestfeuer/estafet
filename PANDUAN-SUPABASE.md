@@ -28,13 +28,15 @@ pengguna aktif bulanan.
 | Yang dicari | Bentuknya | Kirim ke saya? |
 |---|---|---|
 | **Project URL** | `https://xxxxx.supabase.co` | ya |
-| **anon / public key** | `eyJhbGciOi...` (panjang) | ya |
+| **publishable / anon key** | `sb_publishable_...` atau `eyJhbGciOi...` | ya |
 | `service_role` key | `eyJhbGciOi...` (beda) | **jangan pernah** |
+| `sb_secret_...` | kunci rahasia Supabase baru | **jangan pernah** |
 
-Kenapa `anon` aman ditaruh di aplikasi: kunci itu hanya berlaku sejauh
-**23 policy RLS** di `002_rls.sql` mengizinkan. Tanpa policy, kunci itu tidak
-bisa membaca apa pun. Sebaliknya `service_role` melewati RLS sepenuhnya —
-kalau kunci itu masuk ke bundel browser, seluruh basis data terbuka.
+Kenapa publishable/anon aman ditaruh di aplikasi: kunci itu hanya berlaku
+sejauh **23 policy RLS** di `002_rls.sql` mengizinkan. Tanpa policy, kunci itu
+tidak bisa membaca apa pun. Sebaliknya `service_role` dan `sb_secret_...`
+melewati RLS sepenuhnya — kalau salah satu masuk ke bundel browser, seluruh
+basis data terbuka.
 
 ---
 
@@ -52,6 +54,7 @@ jalankan, baru lanjut ke berkas berikutnya. Urutannya wajib.
 | 5 | `supabase/005_storage.sql` | bucket `item-photos` + 4 policy | ya |
 | 6 | `supabase/006_grants.sql` | hak akses tabel untuk `authenticated` | **ya** kalau tabel dibuat lewat MCP |
 | 7 | `supabase/007_status_barang.sql` | RPC ubah status dari Barang Saya | ya |
+| 8 | `supabase/008_auth_profile.sql` | profil otomatis untuk pengguna baru email/Google | ya |
 
 `006_grants.sql` wajib karena tabel yang dibuat di luar SQL Editor Supabase
 (termasuk lewat MCP) **tidak** mendapat grant otomatis. Tanpa berkas ini,
@@ -91,7 +94,7 @@ select count(*) as policy from pg_policies
 
 select count(*) as fungsi from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
- where n.nspname = 'public';             -- harus 13
+ where n.nspname = 'public';             -- harus 14
 
 select count(*) as barang from items;    -- 6 kalau seed dijalankan
 ```
@@ -118,9 +121,11 @@ Jangan kirim `service_role`, jangan kirim kata sandi basis data.
 | 1 | `npm i @supabase/supabase-js`, `.env.local` | aplikasi bisa bicara ke server |
 | 2 | `src/lib/repo/supabase.js` | metode sama: `pesan`, `majukan`, `batal`, `publish` |
 | 3 | `src/context/AppContext.jsx` | aksi jadi async, data dimuat dari server |
-| 4 | `src/pages/Masuk.jsx` | layar login email + kata sandi |
-| 5 | unggah foto ke bucket `item-photos` | tiga foto kondisi benar-benar tersimpan |
-| 6 | deploy ulang | link baru yang memakai data sungguhan |
+| 4 | `src/pages/Masuk.jsx` | layar masuk + daftar email, dan tombol Google |
+| 5 | `src/pages/AuthCallback.jsx` | halaman balikan OAuth, termasuk tukar kode PKCE |
+| 6 | `supabase/008_auth_profile.sql` | profil otomatis untuk pengguna baru |
+| 7 | unggah foto ke bucket `item-photos` | tiga foto kondisi benar-benar tersimpan |
+| 8 | deploy ulang | link baru yang memakai data sungguhan |
 
 Setelah tersambung, uji yang sudah ada tetap dipakai sebagai penjaga:
 16/16 pemeriksaan browser, 25/25 aturan, 8/8 Barang Saya. Kalau ada yang
@@ -143,7 +148,65 @@ sebelumnya supaya proyeknya bangun.
 
 ---
 
-## 7. MCP Supabase untuk assistant (opsional, sudah dipasang)
+## 7. Login Google dan catatan keamanan
+
+### Yang sudah ada di kode
+
+- Halaman masuk punya dua mode: **Masuk** dan **Daftar** dengan email + kata
+  sandi minimal 6 karakter.
+- Tombol **Lanjut dengan Google** memanggil
+  `supabase.auth.signInWithOAuth({ provider: 'google' })` dengan
+  `redirectTo: <origin aplikasi>/auth/callback`.
+- `/auth/callback` menukar `?code=...` menjadi sesi bila Supabase memakai
+  alur PKCE, lalu mengalihkan ke beranda.
+- `008_auth_profile.sql` membuat baris `profiles` otomatis saat pengguna
+  baru dibuat, termasuk pengguna Google.
+- Tombol akun demo **disembunyikan** di build produksi. Untuk sidang,
+  aktifkan sengaja dengan `VITE_TAMPIL_DEMO=true` di `.env.local`.
+
+### Yang harus kamu klik di Google Cloud dan Supabase
+
+1. Buka <https://console.cloud.google.com/apis/credentials> → buat
+   **OAuth client ID** dengan tipe **Web application**.
+2. Di *Authorized JavaScript origins*, tambahkan origin aplikasi yang
+   dipakai (localhost saat uji, domain deploy saat sudah online).
+3. Di *Authorized redirect URIs*, tambahkan callback Supabase:
+   `https://meclfdfplixsosvosqks.supabase.co/auth/v1/callback`
+   — salin persis dari halaman **Authentication → Providers → Google**
+   di Supabase bila berbeda.
+4. Salin **Client ID** dan **Client Secret** ke halaman provider Google
+   di Supabase, lalu aktifkan provider tersebut.
+5. Di **Authentication → URL Configuration**, tambahkan
+   `https://<domain-deploy>/auth/callback` ke *Redirect URLs*.
+   Tanpa ini Supabase akan menolak pengalihan balik.
+6. Kalau email baru tetap tidak bisa masuk, cek apakah *Confirm email*
+   aktif. Supabase akan mengirim tautan verifikasi sebelum sesi dibuat.
+
+### Yang sudah dijaga server, bukan cuma tampilan
+
+- Semua 10 tabel memakai RLS. `service_role` dan `sb_secret_...` **tidak**
+  pernah dikirim ke browser; yang ada hanya publishable key.
+- Fungsi `security definer` memakai `search_path` tetap, dan RPC yang
+  mengubah transaksi hanya diberikan ke `authenticated`.
+- Kolom `items.status`, status transaksi, dan isi pesan tidak bisa diubah
+  langsung dari klien — lewat RPC yang memeriksa peran dan waktu.
+- Upload foto Storage hanya boleh masuk folder `{user_id}/...`.
+- Chat hanya bisa dibaca oleh pembeli dan penjual pada thread yang sama.
+
+### Yang masih perlu kamu ingat
+
+- Akun demo memakai kata sandi yang sama. Jangan aktifkan
+  `VITE_TAMPIL_DEMO` di link publik yang dibagikan bebas.
+- Tambahkan *rate limit* / CAPTCHA di Supabase bila aplikasi menerima
+  pendaftaran massal; paket free menyediakan perlindungan dasar, bukan
+  pengganti kebijakan anti-spam.
+- Untuk transaksi uang sungguhan, jangan simpan nomor rekening atau bukti
+  transfer di chat tanpa enkripsi tambahan. Estafet saat ini mencatat
+  status serah-terima, bukan memproses pembayaran.
+
+---
+
+## 8. MCP Supabase untuk assistant (opsional, sudah dipasang)
 
 MCP menghubungkan **assistant** ke proyek Supabase, bukan menghubungkan
 aplikasi. Jadi ini alat bantu untuk memeriksa tabel, menjalankan SQL, dan
