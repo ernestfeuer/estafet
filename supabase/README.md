@@ -1,6 +1,6 @@
 # Kerangka database Estafet
 
-Lima berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
+Enam berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
 Belum ada kredensial di repo ini; semuanya masih bisa dijalankan kapan saja
 setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 `PANDUAN-SUPABASE.md` di akar proyek.
@@ -12,6 +12,7 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 | 3 | `003_functions.sql` | RPC: `publish_item`, `start_inquiry`, `create_order`, `advance_transaction`, `cancel_transaction`, `expire_holds`, `mark_thread_read` |
 | 4 | `004_seed.sql` | 5 akun demo, 6 barang, 18 foto, 3 permintaan, 1 percakapan, 2 transaksi, 1 ulasan |
 | 5 | `005_storage.sql` | Bucket `item-photos` (5 MB, hanya JPEG/PNG/WebP) + 4 policy: baca publik, unggah/ganti/hapus hanya di folder sendiri |
+| 6 | `006_grants.sql` | Hak akses tabel untuk peran `authenticated` (wajib kalau tabel dibuat lewat MCP, bukan SQL Editor) |
 
 ## Aturan yang ditegakkan database, bukan hanya tampilan
 

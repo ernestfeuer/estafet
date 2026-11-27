@@ -50,6 +50,18 @@ jalankan, baru lanjut ke berkas berikutnya. Urutannya wajib.
 | 3 | `supabase/003_functions.sql` | 13 fungsi (RPC transaksi) | ya |
 | 4 | `supabase/004_seed.sql` | 5 akun demo, 6 barang, 18 foto, 2 transaksi | opsional |
 | 5 | `supabase/005_storage.sql` | bucket `item-photos` + 4 policy | ya |
+| 6 | `supabase/006_grants.sql` | hak akses tabel untuk `authenticated` | **ya** kalau tabel dibuat lewat MCP |
+
+`006_grants.sql` wajib karena tabel yang dibuat di luar SQL Editor Supabase
+(termasuk lewat MCP) **tidak** mendapat grant otomatis. Tanpa berkas ini,
+policy RLS sudah benar tetapi query tetap ditolak dengan `42501 permission
+denied for table ...`.
+
+Catatan penting untuk akun demo: `004_seed.sql` sudah diperbarui supaya
+kolom teks Auth tidak berisi `NULL` dan setiap akun mendapat baris
+`auth.identities`. Tanpa dua hal itu, tombol masuk gagal dengan
+`500 Database error querying schema`. Kalau project sudah berisi data,
+**jangan menjalankan ulang berkas 004** — pesan contohnya bisa ganda.
 
 ### Kalau langkah 4 gagal
 

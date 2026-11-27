@@ -14,28 +14,52 @@
 -- ---------------------------------------------------------------------
 -- A. Akun demo (kata sandi semuanya: estafet123)
 -- ---------------------------------------------------------------------
+-- PENTING: kolom teks bertipe string di Auth tidak boleh NULL. GoTrue
+-- meng-scan langsung ke struct Go, sehingga NULL menyebabkan login gagal
+-- dengan "500 Database error querying schema". Itu sebabnya semua kolom
+-- token diisi string kosong di bawah.
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password,
   email_confirmed_at, created_at, updated_at,
-  raw_app_meta_data, raw_user_meta_data
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new,
+  email_change_token_current, email_change, phone, phone_change,
+  phone_change_token, reauthentication_token
 )
 values
   ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'agus@estafet.demo', crypt('estafet123', gen_salt('bf')),
-   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Agus Pratama"}'),
+   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Agus Pratama"}',
+   '', '', '', '', '', '', '', '', ''),
   ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'nadia@estafet.demo', crypt('estafet123', gen_salt('bf')),
-   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Nadia Salsabila"}'),
+   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Nadia Salsabila"}',
+   '', '', '', '', '', '', '', '', ''),
   ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'bimo@estafet.demo', crypt('estafet123', gen_salt('bf')),
-   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Bimo Prasetyo"}'),
+   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Bimo Prasetyo"}',
+   '', '', '', '', '', '', '', '', ''),
   ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'kirana@estafet.demo', crypt('estafet123', gen_salt('bf')),
-   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Kirana Ayu"}'),
+   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Kirana Ayu"}',
+   '', '', '', '', '', '', '', '', ''),
   ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'daffa@estafet.demo', crypt('estafet123', gen_salt('bf')),
-   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Daffa Ramadhan"}')
+   now(), now(), now(), '{"provider":"email","providers":["email"]}', '{"nama":"Daffa Ramadhan"}',
+   '', '', '', '', '', '', '', '', '')
 on conflict (id) do nothing;
+
+-- Identitas email wajib ada. Tanpa baris ini GoTrue gagal memuat pengguna
+-- meskipun baris auth.users sudah benar.
+insert into auth.identities (provider_id, user_id, identity_data, provider,
+                             last_sign_in_at, created_at, updated_at)
+select u.id::text, u.id,
+       jsonb_build_object('sub', u.id::text, 'email', u.email,
+                          'email_verified', true, 'phone_verified', false),
+       'email', now(), now(), now()
+  from auth.users u
+ where u.email like '%@estafet.demo'
+   and not exists (select 1 from auth.identities i where i.user_id = u.id);
 
 -- ---------------------------------------------------------------------
 -- B. Profil
