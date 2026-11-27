@@ -51,6 +51,7 @@ jalankan, baru lanjut ke berkas berikutnya. Urutannya wajib.
 | 4 | `supabase/004_seed.sql` | 5 akun demo, 6 barang, 18 foto, 2 transaksi | opsional |
 | 5 | `supabase/005_storage.sql` | bucket `item-photos` + 4 policy | ya |
 | 6 | `supabase/006_grants.sql` | hak akses tabel untuk `authenticated` | **ya** kalau tabel dibuat lewat MCP |
+| 7 | `supabase/007_status_barang.sql` | RPC ubah status dari Barang Saya | ya |
 
 `006_grants.sql` wajib karena tabel yang dibuat di luar SQL Editor Supabase
 (termasuk lewat MCP) **tidak** mendapat grant otomatis. Tanpa berkas ini,

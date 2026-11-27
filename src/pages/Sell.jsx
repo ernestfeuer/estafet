@@ -28,6 +28,9 @@ export default function Sell() {
   const { addItem, currentUser, showToast } = useApp()
   const fileInputRef = useRef(null)
   const slotAktifRef = useRef(null)
+  // File aslinya disimpan supaya adapter Supabase bisa mengunggahnya;
+  // objek URL hanya untuk pratinjau di layar.
+  const fotoFileRef = useRef({})
 
   const [form, setForm] = useState({
     nama: '',
@@ -79,6 +82,7 @@ export default function Sell() {
     const file = event.target.files?.[0]
     const key = slotAktifRef.current
     if (!file || !key) return
+    fotoFileRef.current = { ...fotoFileRef.current, [key]: file }
     setFoto((prev) => ({ ...prev, [key]: URL.createObjectURL(file) }))
     setErrors((prev) => ({ ...prev, foto: false }))
     // Reset supaya file yang sama bisa dipilih ulang.
@@ -150,7 +154,7 @@ export default function Sell() {
       jurusan: form.kategori === 'Buku' ? form.jurusan : undefined,
       semester: form.kategori === 'Buku' ? Number(form.semester) || undefined : undefined,
       mataKuliah: form.kategori === 'Buku' ? form.mataKuliah : undefined,
-    })
+    }, fotoFileRef.current)
 
     // Aturan tayang diperiksa sekali lagi di lapisan data; kalau ditolak,
     // jangan pindah halaman supaya pengguna melihat pesannya.

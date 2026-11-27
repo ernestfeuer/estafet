@@ -1,31 +1,12 @@
 // Pintu masuk lapisan data Estafet.
 //
-// Saat ini datanya ada di memori peramban (src/data/dummy.js) dan aturannya
-// dijalankan oleh fungsi murni di aturan.js. Semua komponen memanggil lewat
-// `repo`, dan semua metode di sini **async** — sengaja, supaya penggantian ke
-// Supabase nanti tidak mengubah satu layar pun.
+// Dua adapter memakai kontrak yang sama, jadi layar tidak perlu tahu data
+// berasal dari memori atau dari server:
+//   memori   -> data contoh di src/data/dummy.js (tanpa server)
+//   supabase -> tabel + RPC di proyek Supabase
 //
-// Adapter yang tersedia:
-//   memori    -> aturan.js (dipakai sekarang)
-//   supabase  -> belum aktif; lihat PANDUAN-SUPABASE.md langkah 5
-//
-// Kontrak tiap metode (harus sama untuk semua adapter):
-//   await repo.publish({ item, userId })                  -> { ok, data } | { ok:false, kode, pesan }
-//   await repo.pesan({ item, transactions, userId })      -> { ok, data: { transaksi, baru } }
-//   await repo.majukan({ transaction, userId, sekarang }) -> { ok, data: { ke } }
-//   await repo.batal({ transaction, userId })             -> { ok, data: { ke } }
-//   await repo.kedaluwarsa(transactions, sekarang)        -> transaksi[]
-//
-// Nama metode mengikuti nama fungsi SQL di supabase/003_functions.sql:
-//   publish     -> publish_item
-//   pesan       -> create_order
-//   majukan     -> advance_transaction
-//   batal       -> cancel_transaction
-//   kedaluwarsa -> expire_holds
-//
-// Catatan untuk adapter Supabase nanti: parameter `transactions` diabaikan
-// (server yang memutuskan), dan `item` boleh diganti `itemId` karena server
-// membaca barisnya sendiri di dalam transaksi.
+// Pilihan diambil dari VITE_DATA_SOURCE di .env.local. Semua metode async
+// supaya perpindahan adapter tidak mengubah cara komponen memanggilnya.
 
 import {
   periksaPublish,
@@ -36,14 +17,22 @@ import {
   transaksiAktif,
   hitungFotoLengkap,
 } from './aturan.js'
+import { repoSupabase } from './supabase.js'
+import { siapSupabase } from '../supabaseClient.js'
 
 export { KODE } from './kode.js'
 export { STATUS, SLOT_FOTO } from './aturan.js'
 
-// Adapter memori: aturan murni dibungkus async agar bentuknya sama dengan
-// adapter jaringan.
+const idBaru = (awalan) =>
+  `${awalan}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000)}`
+
+const berhasil = (data) => ({ ok: true, data })
+
+// Adapter memori: aturan tetap dijalankan sungguhan, tetapi tulisan hanya
+// berupa hasil — AppContext yang menyimpan ke state React.
 const memori = {
   nama: 'memori',
+
   async publish(arg) {
     return periksaPublish(arg)
   },
@@ -59,22 +48,72 @@ const memori = {
   async kedaluwarsa(transactions, sekarang) {
     return penahananKedaluwarsa(transactions, sekarang)
   },
-  // Dua pembantu ini murni dan tetap sinkron: dipakai untuk menyusun tampilan,
-  // bukan untuk mengubah data.
   transaksiAktif,
   hitungFotoLengkap,
+
+  // null berarti "pakai data contoh yang sudah ada di AppContext".
+  async muatSemua() {
+    return null
+  },
+  async sesi() {
+    return null
+  },
+  async masuk() {
+    return berhasil(null)
+  },
+  async keluar() {},
+
+  async tanya({ itemId, userId, sellerId }) {
+    return berhasil({
+      id: idBaru('th'),
+      itemId,
+      buyerId: userId,
+      sellerId,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+  },
+  async kirimPesan({ threadId, teks, userId }) {
+    return berhasil({
+      id: idBaru('msg'),
+      threadId,
+      senderId: userId,
+      teks,
+      waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+      createdAt: Date.now(),
+      dibaca: false,
+    })
+  },
+  async tandaiDibaca() {
+    return berhasil(true)
+  },
+  async favorit() {
+    return berhasil(true)
+  },
+  async permintaan({ data }) {
+    return berhasil({ ...data, id: idBaru('req'), waktu: 'Baru saja' })
+  },
+  async ubahBarang() {
+    return berhasil(true)
+  },
+  async hapusBarang() {
+    return berhasil(true)
+  },
+  async statusBarang({ status }) {
+    return berhasil(status)
+  },
+  async ulasan({ review }) {
+    return berhasil({ ...review, id: idBaru('rev'), waktu: 'Baru saja' })
+  },
 }
 
-// VITE_DATA_SOURCE=supabase dipakai nanti, setelah kunci proyek tersedia.
-// Selama belum diisi, aplikasi berjalan penuh di memori.
 const sumber = import.meta.env?.VITE_DATA_SOURCE === 'supabase' ? 'supabase' : 'memori'
 
-if (sumber === 'supabase') {
-  // Sengaja gagal keras, bukan diam-diam kembali ke memori: data yang
-  // tiba-tiba hilang saat sidang lebih buruk daripada pesan galat jelas.
+if (sumber === 'supabase' && !siapSupabase) {
   throw new Error(
-    'VITE_DATA_SOURCE=supabase belum tersambung. Lihat PANDUAN-SUPABASE.md.'
+    'VITE_DATA_SOURCE=supabase tetapi URL/kunci belum diisi. Lihat PANDUAN-SUPABASE.md.'
   )
 }
 
-export const repo = memori
+export const repo = sumber === 'supabase' ? repoSupabase : memori
+export const namaSumber = sumber

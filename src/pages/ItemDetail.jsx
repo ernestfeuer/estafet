@@ -67,9 +67,9 @@ export default function ItemDetail() {
   const hemat = item.hargaBaru > item.harga ? item.hargaBaru - item.harga : 0
 
   // "Tanya" hanya membuka chat. Tidak mengunci barang, tidak membuat transaksi.
-  const onAsk = () => {
+  const onAsk = async () => {
     if (isMine) return
-    const thread = startInquiry(item.id)
+    const thread = await startInquiry(item.id)
     if (!thread) {
       showToast('Percakapan tidak bisa dibuka')
       return

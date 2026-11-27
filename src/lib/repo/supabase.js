@@ -1,0 +1,450 @@
+// Adapter Supabase untuk lapisan data Estafet.
+// Metodenya sama persis dengan adapter memori (lihat index.js), jadi layar
+// tidak berubah. Semua tulisan lewat RPC atau tabel yang sudah dijaga RLS.
+
+import { supabase } from '../supabaseClient.js'
+import { penahananKedaluwarsa, transaksiAktif, hitungFotoLengkap } from './aturan.js'
+
+const gagal = (kode, pesan) => ({ ok: false, kode, pesan })
+const berhasil = (data) => ({ ok: true, data })
+
+const ms = (nilai) => (nilai ? new Date(nilai).getTime() : null)
+const jam = (nilai) =>
+  nilai
+    ? new Date(nilai).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    : ''
+
+const periksa = (hasil) => {
+  if (hasil.error) throw new Error(hasil.error.message)
+  return hasil.data
+}
+
+function petaFoto(barisFoto) {
+  const peta = {}
+  for (const f of barisFoto || []) {
+    if (!peta[f.item_id]) peta[f.item_id] = {}
+    peta[f.item_id][f.slot] = f.url
+  }
+  return peta
+}
+
+function petaItem(row, foto) {
+  const fotoBarang = foto[row.id] || {}
+  const lengkap = hitungFotoLengkap(fotoBarang) >= 3
+  return {
+    id: row.id,
+    sellerId: row.seller_id,
+    nama: row.nama,
+    kategori: row.kategori,
+    harga: row.harga,
+    hargaBaru: row.harga_baru,
+    lamaPakaianBulan: row.lama_pakai_bulan,
+    kondisi: row.kondisi,
+    deskripsi: row.deskripsi,
+    jarakM: row.jarak_m,
+    lokasiSerahTerima: row.lokasi_serah_terima,
+    status: row.status,
+    donasiOtomatis: row.donasi_otomatis,
+    foto: fotoBarang.depan || null,
+    ...(lengkap || row.kekurangan
+      ? {
+          buktiKondisi: {
+            foto: fotoBarang,
+            kekurangan: row.kekurangan || '',
+            checklist: {
+              fungsiNormal: row.fungsi_normal,
+              lengkap: row.lengkap,
+              pernahDiperbaiki: row.pernah_diperbaiki,
+            },
+          },
+        }
+      : {}),
+    ...(row.jurusan ? { jurusan: row.jurusan } : {}),
+    ...(row.semester ? { semester: row.semester } : {}),
+    ...(row.mata_kuliah ? { mataKuliah: row.mata_kuliah } : {}),
+  }
+}
+
+function petaProfil(row) {
+  return {
+    id: row.id,
+    nama: row.nama,
+    avatar: row.avatar || 'gunung',
+    jurusan: row.jurusan,
+    angkatan: row.angkatan,
+    kampus: row.kampus,
+    terverifikasi: row.terverifikasi,
+    rating: Number(row.rating_rata),
+    jumlahTerjual: row.jumlah_terjual,
+  }
+}
+
+function petaTransaksi(row, events) {
+  return {
+    id: row.id,
+    itemId: row.item_id,
+    buyerId: row.buyer_id,
+    sellerId: row.seller_id,
+    status: row.status,
+    waktu: ms(row.dibuat_pada),
+    holdExpiresAt: ms(row.hold_expires_at),
+    alasanBatal: row.alasan_batal || undefined,
+    riwayat: (events[row.id] || []).map((e) => ({
+      status: e.status,
+      oleh: e.oleh,
+      waktu: ms(e.dibuat_pada),
+    })),
+  }
+}
+
+function petaThread(row) {
+  return {
+    id: row.id,
+    itemId: row.item_id,
+    buyerId: row.buyer_id,
+    sellerId: row.seller_id,
+    createdAt: ms(row.dibuat_pada),
+    updatedAt: ms(row.diperbarui_pada),
+  }
+}
+
+function petaPesan(row) {
+  return {
+    id: row.id,
+    threadId: row.thread_id,
+    senderId: row.sender_id,
+    teks: row.teks,
+    dibaca: row.dibaca,
+    waktu: jam(row.dibuat_pada),
+    createdAt: ms(row.dibuat_pada),
+  }
+}
+
+function petaPermintaan(row) {
+  return {
+    id: row.id,
+    buyerId: row.buyer_id,
+    namaBarang: row.nama_barang,
+    hargaMaks: row.harga_maks,
+    catatan: row.catatan,
+    status: row.status,
+    waktu: 'Baru saja',
+  }
+}
+
+function petaUlasan(row) {
+  return {
+    id: row.id,
+    transactionId: row.transaction_id,
+    toUserId: row.to_user_id,
+    fromUserId: row.from_user_id,
+    skor: row.skor,
+    komentar: row.komentar,
+    waktu: 'Baru saja',
+  }
+}
+
+function petaTransaksiDariRpc(row) {
+  return {
+    id: row.id,
+    itemId: row.item_id,
+    buyerId: row.buyer_id,
+    sellerId: row.seller_id,
+    status: row.status,
+    waktu: ms(row.dibuat_pada),
+    holdExpiresAt: ms(row.hold_expires_at),
+    riwayat: [{ status: row.status, oleh: row.buyer_id, waktu: Date.now() }],
+  }
+}
+
+// Ambil seluruh data yang dipakai layar. RLS otomatis membatasi hasil
+// sesuai pengguna yang sedang masuk.
+async function muatSemua() {
+  const [items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews] =
+    await Promise.all([
+      supabase.from('items').select('*').order('dibuat_pada', { ascending: false }),
+      supabase.from('item_photos').select('*'),
+      supabase.from('profiles').select('*'),
+      supabase.from('transactions').select('*').order('dibuat_pada', { ascending: false }),
+      supabase.from('transaction_events').select('*').order('dibuat_pada', { ascending: true }),
+      supabase.from('threads').select('*').order('diperbarui_pada', { ascending: false }),
+      supabase.from('messages').select('*').order('dibuat_pada', { ascending: true }),
+      supabase.from('favorites').select('item_id'),
+      supabase.from('requests').select('*').order('dibuat_pada', { ascending: false }),
+      supabase.from('reviews').select('*').order('dibuat_pada', { ascending: false }),
+    ])
+
+  for (const hasil of [
+    items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews,
+  ]) {
+    if (hasil.error) throw new Error(hasil.error.message)
+  }
+
+  const foto = petaFoto(photos.data)
+  const peristiwa = {}
+  for (const e of events.data || []) {
+    if (!peristiwa[e.transaction_id]) peristiwa[e.transaction_id] = []
+    peristiwa[e.transaction_id].push(e)
+  }
+
+  return {
+    users: (profiles.data || []).map(petaProfil),
+    items: (items.data || []).map((row) => petaItem(row, foto)),
+    transactions: (trx.data || []).map((row) => petaTransaksi(row, peristiwa)),
+    threads: (threads.data || []).map(petaThread),
+    messages: (messages.data || []).map(petaPesan),
+    favorites: (favorites.data || []).map((row) => row.item_id),
+    requests: (requests.data || []).map(petaPermintaan),
+    reviews: (reviews.data || []).map(petaUlasan),
+  }
+}
+
+async function unggahFoto(userId, itemId, fotoFile) {
+  for (const [slot, file] of Object.entries(fotoFile || {})) {
+    if (!(file instanceof Blob)) continue
+    const jalur = `${userId}/${itemId}/${slot}.jpg`
+    const { error } = await supabase.storage
+      .from('item-photos')
+      .upload(jalur, file, { upsert: true, contentType: file.type || 'image/jpeg' })
+    if (error) throw new Error(error.message)
+    const { data } = supabase.storage.from('item-photos').getPublicUrl(jalur)
+    await periksa(
+      supabase
+        .from('item_photos')
+        .upsert({ item_id: itemId, slot, url: data.publicUrl }, { onConflict: 'item_id,slot' })
+    )
+  }
+}
+
+export const repoSupabase = {
+  nama: 'supabase',
+
+  async sesi() {
+    const { data, error } = await supabase.auth.getSession()
+    if (error) throw new Error(error.message)
+    return data.session?.user || null
+  },
+
+  async masuk({ email, password }) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) return gagal('LOGIN_GAGAL', error.message)
+    return berhasil(data.user)
+  },
+
+  async keluar() {
+    const { error } = await supabase.auth.signOut()
+    if (error) throw new Error(error.message)
+  },
+
+  muatSemua,
+
+  async publish({ item, userId, fotoFile }) {
+    const kolom = {
+      seller_id: userId,
+      nama: item.nama,
+      kategori: item.kategori,
+      harga: item.harga,
+      harga_baru: item.hargaBaru,
+      lama_pakai_bulan: item.lamaPakaianBulan,
+      kondisi: item.kondisi,
+      deskripsi: item.deskripsi,
+      lokasi_serah_terima: item.lokasiSerahTerima,
+      jarak_m: item.jarakM,
+      donasi_otomatis: item.donasiOtomatis,
+      status: 'draft',
+      kekurangan: item.buktiKondisi?.kekurangan || null,
+      fungsi_normal: item.buktiKondisi?.checklist?.fungsiNormal ?? null,
+      lengkap: item.buktiKondisi?.checklist?.lengkap ?? null,
+      pernah_diperbaiki: item.buktiKondisi?.checklist?.pernahDiperbaiki ?? false,
+      jurusan: item.jurusan || null,
+      semester: item.semester || null,
+      mata_kuliah: item.mataKuliah || null,
+    }
+    try {
+      const baris = periksa(await supabase.from('items').insert(kolom).select().single())
+      await unggahFoto(userId, baris.id, fotoFile)
+      const tayang = periksa(await supabase.rpc('publish_item', { p_item: baris.id }))
+      return berhasil(petaItem(tayang, {}))
+    } catch (error) {
+      return gagal('GAGAL_TAYANG', error.message)
+    }
+  },
+
+  async pesan({ item }) {
+    try {
+      const row = periksa(await supabase.rpc('create_order', { p_item: item.id }))
+      return berhasil({ transaksi: petaTransaksiDariRpc(row), baru: true })
+    } catch (error) {
+      return gagal('GAGAL_PESAN', error.message)
+    }
+  },
+
+  async majukan({ transaction }) {
+    try {
+      const row = periksa(await supabase.rpc('advance_transaction', { p_trx: transaction.id }))
+      return berhasil({ ke: row.status })
+    } catch (error) {
+      return gagal('GAGAL_MAJUKAN', error.message)
+    }
+  },
+
+  async batal({ transaction, alasan }) {
+    try {
+      const row = periksa(
+        await supabase.rpc('cancel_transaction', {
+          p_trx: transaction.id,
+          p_alasan: alasan || null,
+        })
+      )
+      return berhasil({ ke: row.status })
+    } catch (error) {
+      return gagal('GAGAL_BATAL', error.message)
+    }
+  },
+
+  // Server punya expire_holds lewat cron; di sisi aplikasi cukup tandai
+  // yang sudah lewat supaya tampilan langsung berubah.
+  async kedaluwarsa(transactions, sekarang = Date.now()) {
+    return penahananKedaluwarsa(transactions, sekarang)
+  },
+
+  transaksiAktif,
+  hitungFotoLengkap,
+
+  async tanya({ itemId, userId }) {
+    try {
+      const row = periksa(await supabase.rpc('start_inquiry', { p_item: itemId }))
+      return berhasil(petaThread(row))
+    } catch (error) {
+      return gagal('GAGAL_CHAT', error.message)
+    }
+  },
+
+  async kirimPesan({ threadId, teks, userId }) {
+    try {
+      const row = periksa(
+        await supabase
+          .from('messages')
+          .insert({ thread_id: threadId, sender_id: userId, teks })
+          .select()
+          .single()
+      )
+      await periksa(supabase.from('threads').update({ diperbarui_pada: new Date() }).eq('id', threadId))
+      return berhasil(petaPesan(row))
+    } catch (error) {
+      return gagal('GAGAL_KIRIM', error.message)
+    }
+  },
+
+  async tandaiDibaca({ threadId }) {
+    try {
+      await periksa(supabase.rpc('mark_thread_read', { p_thread: threadId }))
+      return berhasil(true)
+    } catch (error) {
+      return gagal('GAGAL_BACA', error.message)
+    }
+  },
+
+  async favorit({ itemId, aktif, userId }) {
+    try {
+      if (aktif) {
+        await periksa(supabase.from('favorites').insert({ user_id: userId, item_id: itemId }))
+      } else {
+        await periksa(
+          supabase.from('favorites').delete().eq('user_id', userId).eq('item_id', itemId)
+        )
+      }
+      return berhasil(true)
+    } catch (error) {
+      return gagal('GAGAL_FAVORIT', error.message)
+    }
+  },
+
+  async permintaan({ data, userId }) {
+    try {
+      const row = periksa(
+        await supabase
+          .from('requests')
+          .insert({
+            buyer_id: userId,
+            nama_barang: data.namaBarang,
+            harga_maks: data.hargaMaks,
+            catatan: data.catatan || '',
+            status: 'terbuka',
+          })
+          .select()
+          .single()
+      )
+      return berhasil(petaPermintaan(row))
+    } catch (error) {
+      return gagal('GAGAL_PERMINTAAN', error.message)
+    }
+  },
+
+  async ubahBarang({ itemId, patch }) {
+    const peta = {
+      nama: 'nama',
+      kategori: 'kategori',
+      harga: 'harga',
+      hargaBaru: 'harga_baru',
+      lamaPakaianBulan: 'lama_pakai_bulan',
+      kondisi: 'kondisi',
+      deskripsi: 'deskripsi',
+      lokasiSerahTerima: 'lokasi_serah_terima',
+      donasiOtomatis: 'donasi_otomatis',
+    }
+    const kolom = {}
+    for (const [kunci, nilai] of Object.entries(patch)) {
+      if (peta[kunci]) kolom[peta[kunci]] = nilai
+    }
+    if (Object.keys(kolom).length === 0) return berhasil(true)
+    try {
+      await periksa(supabase.from('items').update(kolom).eq('id', itemId))
+      return berhasil(true)
+    } catch (error) {
+      return gagal('GAGAL_UBAH', error.message)
+    }
+  },
+
+  async hapusBarang({ itemId }) {
+    try {
+      const { error } = await supabase.from('items').delete().eq('id', itemId)
+      if (error) return gagal('GAGAL_HAPUS', error.message)
+      return berhasil(true)
+    } catch (error) {
+      return gagal('GAGAL_HAPUS', error.message)
+    }
+  },
+
+  async statusBarang({ itemId, status }) {
+    try {
+      const row = periksa(
+        await supabase.rpc('tandai_status_barang', { p_item: itemId, p_status: status })
+      )
+      return berhasil(row.status)
+    } catch (error) {
+      return gagal('GAGAL_STATUS', error.message)
+    }
+  },
+
+  async ulasan({ review }) {
+    try {
+      const row = periksa(
+        await supabase
+          .from('reviews')
+          .insert({
+            transaction_id: review.transactionId,
+            from_user_id: review.fromUserId,
+            to_user_id: review.toUserId,
+            skor: review.skor,
+            komentar: review.komentar || '',
+          })
+          .select()
+          .single()
+      )
+      return berhasil(petaUlasan(row))
+    } catch (error) {
+      return gagal('GAGAL_ULASAN', error.message)
+    }
+  },
+}

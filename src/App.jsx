@@ -13,8 +13,31 @@ import Kindness from './pages/Kindness.jsx'
 import Legal from './pages/Legal.jsx'
 import Favorites from './pages/Favorites.jsx'
 import MyItems from './pages/MyItems.jsx'
+import Masuk from './pages/Masuk.jsx'
+import { useApp } from './context/AppContext.jsx'
 
 export default function App() {
+  const { authUser, memuat, namaSumber } = useApp()
+
+  // Mode Supabase mensyaratkan sesi. Mode memori tetap bisa dibuka tanpa login.
+  if (namaSumber === 'supabase') {
+    if (memuat) {
+      return (
+        <main className="flex min-h-screen items-center justify-center bg-forest text-body text-lime-tint">
+          Menyiapkan data…
+        </main>
+      )
+    }
+    if (!authUser) {
+      return (
+        <>
+          <Masuk />
+          <ToastHost />
+        </>
+      )
+    }
+  }
+
   return (
     <div className="min-h-screen bg-cream">
       {/* Desktop: rel samping 260 px + kanvas lebar. Ponsel: tanpa rel, navigasi bawah. */}

@@ -10,7 +10,8 @@ import {
   messages as dummyMessages,
   TRANSACTION_STEPS,
 } from '../data/dummy.js'
-import { repo } from '../lib/repo/index.js'
+import { repo, namaSumber } from '../lib/repo/index.js'
+import { supabase } from '../lib/supabaseClient.js'
 
 const AppContext = createContext(null)
 
@@ -24,7 +25,7 @@ const jamSekarang = () =>
   new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
 export function AppProvider({ children }) {
-  const [users] = useState(dummyUsers)
+  const [users, setUsers] = useState(dummyUsers)
   const [items, setItems] = useState([...dummyItems, ...dummyBooks])
   const [requests, setRequests] = useState(dummyRequests)
   const [transactions, setTransactions] = useState(dummyTransactions)
@@ -34,8 +35,83 @@ export function AppProvider({ children }) {
   const [favorites, setFavorites] = useState(['i5'])
   const [toasts, setToasts] = useState([])
   const [nowTick, setNowTick] = useState(() => Date.now())
+  const [authUser, setAuthUser] = useState(null)
+  const [memuat, setMuat] = useState(namaSumber === 'supabase')
 
-  const currentUser = users[0]
+  // Di mode memori, pengguna pertama dianggap sedang login seperti sebelumnya.
+  // Di mode Supabase, identitas diambil dari sesi Auth.
+  const currentUser = useMemo(() => {
+    if (namaSumber !== 'supabase' || !authUser) return users[0]
+    return (
+      users.find((u) => u.id === authUser.id) || {
+        id: authUser.id,
+        nama: authUser.user_metadata?.nama || authUser.email?.split('@')[0] || 'Mahasiswa',
+        avatar: 'gunung',
+        jurusan: '-',
+        angkatan: 2025,
+        kampus: '',
+        terverifikasi: false,
+        rating: 0,
+        jumlahTerjual: 0,
+      }
+    )
+  }, [users, authUser])
+
+  const showToast = useCallback((message) => {
+    const id = Date.now() + Math.random()
+    setToasts((prev) => [...prev, { id, message }])
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 3000)
+  }, [])
+
+  // Ambil seluruh data dari adapter. Di mode memori adapter mengembalikan
+  // null, jadi data contoh apa adanya yang dipakai.
+  const muatData = useCallback(async () => {
+    try {
+      const data = await repo.muatSemua()
+      if (!data) return
+      setUsers(data.users)
+      setItems(data.items)
+      setRequests(data.requests)
+      setTransactions(data.transactions)
+      setReviews(data.reviews)
+      setThreads(data.threads)
+      setMessages(data.messages)
+      setFavorites(data.favorites)
+    } catch (error) {
+      showToast('Data belum bisa dimuat: ' + error.message)
+    }
+  }, [showToast])
+
+  useEffect(() => {
+    let aktif = true
+    ;(async () => {
+      try {
+        const sesi = await repo.sesi()
+        if (!aktif) return
+        setAuthUser(sesi)
+        // Jangan meminta data sebelum ada sesi: RLS akan menolak dengan 401
+        // dan memunculkan toast galat di halaman masuk.
+        if (sesi) await muatData()
+      } finally {
+        if (aktif) setMuat(false)
+      }
+    })()
+    return () => {
+      aktif = false
+    }
+  }, [muatData])
+
+  // Muat ulang setelah status login berubah (masuk/keluar lewat Supabase).
+  useEffect(() => {
+    if (namaSumber !== 'supabase' || !supabase) return
+    const { data } = supabase.auth.onAuthStateChange((_peristiwa, session) => {
+      setAuthUser(session?.user || null)
+      if (session?.user) muatData()
+    })
+    return () => data.subscription.unsubscribe()
+  }, [muatData])
 
   // Pemeriksaan penahanan 24 jam. Dijalankan tiap menit supaya barang
   // otomatis kembali "tersedia" kalau transaksi tidak dilanjutkan.
@@ -80,12 +156,24 @@ export function AppProvider({ children }) {
     }
   }, [transactions, nowTick])
 
-  const showToast = useCallback((message) => {
-    const id = Date.now() + Math.random()
-    setToasts((prev) => [...prev, { id, message }])
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id))
-    }, 3000)
+  const masuk = useCallback(
+    async (email, password) => {
+      const hasil = await repo.masuk({ email, password })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return false
+      }
+      setAuthUser(hasil.data)
+      await muatData()
+      return true
+    },
+    [muatData, showToast]
+  )
+
+  const keluar = useCallback(async () => {
+    await repo.keluar()
+    setAuthUser(null)
+    setFavorites([])
   }, [])
 
   const getUser = useCallback(
@@ -98,20 +186,27 @@ export function AppProvider({ children }) {
     [items]
   )
 
-  const toggleFavorite = useCallback((itemId) => {
-    setFavorites((prev) =>
-      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
-    )
-  }, [])
+  const toggleFavorite = useCallback(
+    (itemId) => {
+      const aktif = favorites.includes(itemId)
+      setFavorites((prev) =>
+        aktif ? prev.filter((id) => id !== itemId) : [...prev, itemId]
+      )
+      repo.favorit({ itemId, aktif: !aktif, userId: currentUser.id }).then((hasil) => {
+        if (!hasil.ok) showToast(hasil.pesan)
+      })
+    },
+    [favorites, currentUser.id, showToast]
+  )
 
   // Barang baru masuk sebagai draft lalu ditayangkan lewat aturan yang sama
   // dengan publish_item(): tanpa tiga foto dan pengakuan kondisi, tidak tayang.
   const addItem = useCallback(
-    async (newItem) => {
-      const id = 'new-' + (Date.now() % 100000)
+    async (newItem, fotoFile) => {
       const hasil = await repo.publish({
-        item: { ...newItem, id, status: 'draft' },
+        item: { ...newItem, id: 'new-' + (Date.now() % 100000), status: 'draft' },
         userId: currentUser.id,
+        fotoFile,
       })
       if (!hasil.ok) {
         showToast(hasil.pesan)
@@ -123,18 +218,30 @@ export function AppProvider({ children }) {
     [currentUser.id, showToast]
   )
 
-  const addRequest = useCallback((newRequest) => {
-    const id = 'req-' + (Date.now() % 100000)
-    const request = { ...newRequest, id, waktu: 'Baru saja', status: 'terbuka' }
-    setRequests((prev) => [request, ...prev])
-    return request
-  }, [])
+  const addRequest = useCallback(
+    async (newRequest) => {
+      const hasil = await repo.permintaan({ data: newRequest, userId: currentUser.id })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      setRequests((prev) => [hasil.data, ...prev])
+      return hasil.data
+    },
+    [currentUser.id, showToast]
+  )
 
-  const setItemStatus = useCallback((itemId, status) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === itemId ? { ...item, status } : item))
-    )
-  }, [])
+  const setItemStatus = useCallback(
+    (itemId, status) => {
+      setItems((prev) =>
+        prev.map((item) => (item.id === itemId ? { ...item, status } : item))
+      )
+      repo.statusBarang({ itemId, status }).then((hasil) => {
+        if (!hasil.ok) showToast(hasil.pesan)
+      })
+    },
+    [showToast]
+  )
 
   // Barang yang sedang dalam transaksi aktif tidak boleh diubah statusnya
   // sepihak dari halaman Barang Saya.
@@ -143,11 +250,17 @@ export function AppProvider({ children }) {
     [transactions]
   )
 
-  const updateItem = useCallback((itemId, patch) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === itemId ? { ...item, ...patch } : item))
-    )
-  }, [])
+  const updateItem = useCallback(
+    (itemId, patch) => {
+      setItems((prev) =>
+        prev.map((item) => (item.id === itemId ? { ...item, ...patch } : item))
+      )
+      repo.ubahBarang({ itemId, patch }).then((hasil) => {
+        if (!hasil.ok) showToast(hasil.pesan)
+      })
+    },
+    [showToast]
+  )
 
   // Hapus hanya untuk barang milik sendiri yang tidak sedang ditransaksikan.
   const deleteItem = useCallback(
@@ -158,15 +271,18 @@ export function AppProvider({ children }) {
 
       setItems((prev) => prev.filter((i) => i.id !== itemId))
       setFavorites((prev) => prev.filter((id) => id !== itemId))
+      repo.hapusBarang({ itemId }).then((hasil) => {
+        if (!hasil.ok) showToast(hasil.pesan)
+      })
       return true
     },
-    [items, adaTransaksiAktif]
+    [items, adaTransaksiAktif, showToast]
   )
 
   // "Tanya" hanya membuka percakapan. Tidak mengubah status barang,
   // tidak membuat transaksi. Ini perbaikan bug lama di ItemDetail.
   const startInquiry = useCallback(
-    (itemId) => {
+    async (itemId) => {
       const item = items.find((i) => i.id === itemId)
       if (!item) return null
 
@@ -175,41 +291,42 @@ export function AppProvider({ children }) {
       )
       if (existing) return existing
 
-      const thread = {
-        id: makeId('th'),
+      const hasil = await repo.tanya({
         itemId,
-        buyerId: currentUser.id,
+        userId: currentUser.id,
         sellerId: item.sellerId,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
+      })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
       }
-      setThreads((prev) => [thread, ...prev])
-      return thread
+      setThreads((prev) => [hasil.data, ...prev])
+      return hasil.data
     },
-    [items, threads, currentUser.id]
+    [items, threads, currentUser.id, showToast]
   )
 
   const sendMessage = useCallback(
-    (threadId, teks) => {
+    async (threadId, teks) => {
       const isi = String(teks || '').trim()
       if (!threadId || !isi) return null
 
-      const message = {
-        id: makeId('msg'),
+      const hasil = await repo.kirimPesan({
         threadId,
-        senderId: currentUser.id,
         teks: isi,
-        waktu: jamSekarang(),
-        createdAt: Date.now(),
-        dibaca: false,
+        userId: currentUser.id,
+      })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
       }
-      setMessages((prev) => [...prev, message])
+      setMessages((prev) => [...prev, hasil.data])
       setThreads((prev) =>
         prev.map((t) => (t.id === threadId ? { ...t, updatedAt: Date.now() } : t))
       )
-      return message
+      return hasil.data
     },
-    [currentUser.id]
+    [currentUser.id, showToast]
   )
 
   const markThreadRead = useCallback(
@@ -221,8 +338,11 @@ export function AppProvider({ children }) {
             : m
         )
       )
+      repo.tandaiDibaca({ threadId }).then((hasil) => {
+        if (!hasil.ok) showToast(hasil.pesan)
+      })
     },
-    [currentUser.id]
+    [currentUser.id, showToast]
   )
 
   // "Pesan" menahan barang 24 jam dan membuat transaksi.
@@ -235,7 +355,7 @@ export function AppProvider({ children }) {
       if (!hasil.data.baru) return hasil.data.transaksi
 
       const sekarang = Date.now()
-      const transaction = {
+      const transaction = hasil.data.transaksi || {
         id: makeId('tr'),
         itemId,
         buyerId,
@@ -339,10 +459,15 @@ export function AppProvider({ children }) {
     )
   }, [])
 
-  const addReview = useCallback((review) => {
-    const id = 'rev-' + (Date.now() % 100000)
-    setReviews((prev) => [{ ...review, id, waktu: 'Baru saja' }, ...prev])
-  }, [])
+  const addReview = useCallback(
+    (review) => {
+      setReviews((prev) => [{ ...review, id: 'rev-' + (Date.now() % 100000), waktu: 'Baru saja' }, ...prev])
+      repo.ulasan({ review }).then((hasil) => {
+        if (!hasil.ok) showToast(hasil.pesan)
+      })
+    },
+    [showToast]
+  )
 
   const value = useMemo(
     () => ({
@@ -358,6 +483,11 @@ export function AppProvider({ children }) {
       favorites,
       toasts,
       transactionSteps: TRANSACTION_STEPS,
+      authUser,
+      memuat,
+      namaSumber,
+      masuk,
+      keluar,
       getUser,
       getItem,
       showToast,
@@ -388,6 +518,10 @@ export function AppProvider({ children }) {
       messages,
       favorites,
       toasts,
+      authUser,
+      memuat,
+      masuk,
+      keluar,
       getUser,
       getItem,
       showToast,

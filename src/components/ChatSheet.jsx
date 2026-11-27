@@ -27,9 +27,9 @@ export default function ChatSheet({ open, thread, onClose }) {
 
   if (!thread || !seller) return null
 
-  const kirim = (event) => {
+  const kirim = async (event) => {
     event.preventDefault()
-    const terkirim = sendMessage(thread.id, teks)
+    const terkirim = await sendMessage(thread.id, teks)
     if (terkirim) setTeks('')
   }
 

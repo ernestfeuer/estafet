@@ -136,7 +136,7 @@ on conflict (id) do nothing;
 -- ---------------------------------------------------------------------
 insert into item_photos (item_id, slot, url)
 select i.id, s.slot::slot_foto,
-       '/produk/' || substr(i.id::text, -1) || '.jpg'
+       '/produk/i' || right(i.id::text, 1) || '.jpg'
   from items i
   cross join (values ('depan'), ('detail'), ('cacat')) as s(slot)
  where i.id::text like '10000000-0000-0000-0000-00000000000%'
