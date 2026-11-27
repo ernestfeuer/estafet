@@ -127,3 +127,47 @@ ditegakkan basis data, bukan hanya layar.
 **Batas free tier yang perlu diketahui:** proyek free tier diistirahatkan
 setelah 7 hari tanpa aktivitas. Untuk sidang, buka aplikasinya sehari
 sebelumnya supaya proyeknya bangun.
+
+---
+
+## 7. MCP Supabase untuk assistant (opsional, sudah dipasang)
+
+MCP menghubungkan **assistant** ke proyek Supabase, bukan menghubungkan
+aplikasi. Jadi ini alat bantu untuk memeriksa tabel, menjalankan SQL, dan
+mendiagnosis masalah — bukan pengganti langkah 5 di atas.
+
+Berkas konfigurasi: `C:\Users\Advan\.workbuddy-ai\mcp.json`
+
+```json
+{
+  "mcpServers": {
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=meclfdfplixsosvosqks&features=database%2Cdocs"
+    }
+  }
+}
+```
+
+Yang sudah dijaga:
+
+- **`project_ref`** → hanya proyek `meclfdfplixsosvosqks` yang bisa diakses,
+  bukan semua proyek dalam akun.
+- **`features=database,docs`** → tidak ada akses ke tagihan, anggota tim, atau
+  pengaturan akun.
+- **Tanpa `read_only`** → mode tulis dipilih supaya migration bisa diterapkan
+  lewat MCP. Karena itu, tetap minta konfirmasi sebelum ada perintah
+  `DROP`, `TRUNCATE`, atau penghapusan baris massal.
+
+Langkah mengaktifkan:
+
+1. Buka pengelola connector di WorkBuddy (pojok kanan atas), masuk ke entri
+   MCP kustom, klik **Trust** pada `supabase`.
+2. Saat diminta, setujui login OAuth Supabase dengan akun yang memiliki
+   proyek ini. Tidak perlu membuat Personal Access Token.
+3. Konfigurasi baru **tidak aktif otomatis** — sampai tombol Trust ditekan,
+   assistant belum bisa memanggil tool Supabase.
+
+Aturan keamanan: jangan pernah menaruh `sb_secret_...`, `service_role`, atau
+kata sandi basis data ke dalam chat, URL, atau argumen tool. Untuk aplikasi,
+cukup publishable key yang dikirim lewat `.env.local`.
