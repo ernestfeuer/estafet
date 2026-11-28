@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Armchair,
   ArrowRight,
@@ -50,10 +50,18 @@ export default function Home() {
   const { items } = useApp()
   const navigate = useNavigate()
 
-  const [keyword, setKeyword] = useState('')
+  // Kata kunci bisa datang dari kolom cari di sidebar lewat parameter ?q=.
+  const [searchParams] = useSearchParams()
+  const qDariSidenav = searchParams.get('q') || ''
+
+  const [keyword, setKeyword] = useState(qDariSidenav)
   const [category, setCategory] = useState('Semua')
   const [filter, setFilter] = useState(DEFAULT_FILTER)
   const [filterOpen, setFilterOpen] = useState(false)
+
+  useEffect(() => {
+    if (qDariSidenav) setKeyword(qDariSidenav)
+  }, [qDariSidenav])
 
   const visibleItems = useMemo(() => {
     const query = keyword.trim().toLowerCase()
