@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 
@@ -28,6 +29,9 @@ function GoogleIcon() {
 
 export default function Masuk() {
   const { masuk, daftar, masukGoogle, showToast } = useApp()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const tujuan = params.get('redirect') || '/'
   const [mode, setMode] = useState('masuk')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -59,9 +63,12 @@ export default function Masuk() {
         if (hasil === 'konfirmasi') {
           setMode('masuk')
           setPassword('')
+        } else if (hasil) {
+          navigate(tujuan, { replace: true })
         }
       } else {
-        await masuk(email.trim(), password)
+        const berhasil = await masuk(email.trim(), password)
+        if (berhasil) navigate(tujuan, { replace: true })
       }
     } finally {
       setSibuk(false)
@@ -69,6 +76,7 @@ export default function Masuk() {
   }
 
   const onGoogle = async () => {
+    sessionStorage.setItem('estafet_redirect', tujuan)
     setGoogleSibuk(true)
     try {
       await masukGoogle()

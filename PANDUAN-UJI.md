@@ -1,6 +1,6 @@
 # Panduan Uji Pengguna — Estafet
 
-> Skenario dan catatan observasi untuk uji ke 5–10 mahasiswa. Prototype ini sengaja tanpa backend, jadi semua data dummy dan transaksi tidak benar-benar dikirim ke penjual.
+> Skenario dan catatan observasi untuk uji ke 5–10 mahasiswa. Prototipe ini memakai Supabase sebagai backend, tetapi semua pembayaran dan komisi masih **simulasi** — tidak ada uang yang benar-benar dikirim ke penjual. Pengunjung tanpa akun bisa melihat beranda dan barang; diminta masuk hanya saat memesan, bertanya, atau memasang barang.
 
 ## Tujuan uji
 

@@ -104,4 +104,4 @@ hubungan.
 | 62% | Responden tidak tinggal di kos | idem |
 | 70.000–85.000 | Saran harga baru untuk buku Rp 150.000, 6 bulan, kondisi Bagus | `src/utils/suggestPrice.js` (0,72 × 105.000) |
 | 16/16 | Pemeriksaan browser yang lolos | uji asap Playwright, 22 Nov 2026 |
-| 10 tabel / 23 policy / 13 fungsi | Isi skema `supabase/` | hasil uji SQL di Postgres |
+| 11 tabel / 28 policy / 19 fungsi | Isi skema `supabase/` | hasil uji SQL di Postgres |

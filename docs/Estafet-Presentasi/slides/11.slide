@@ -27,7 +27,7 @@
         <Box style={{ flexDirection: 'row', gap: 28, marginTop: 18 }}>
             <Box style={{ width: 176, flexDirection: 'column' }}>
                 <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>2 · Fungsi</Text>
-                <Text style={{ fontSize: 14, color: '#5E6B55', marginTop: 4 }}>13 fungsi SQL</Text>
+                <Text style={{ fontSize: 14, color: '#5E6B55', marginTop: 4 }}>19 fungsi SQL</Text>
             </Box>
             <Box style={{ width: 956, flexDirection: 'column' }}>
                 <Text style={{ fontSize: 17, color: '#14301A', lineHeight: 1.55 }}>
@@ -43,7 +43,7 @@
         <Box style={{ flexDirection: 'row', gap: 28, marginTop: 18 }}>
             <Box style={{ width: 176, flexDirection: 'column' }}>
                 <Text style={{ fontSize: 20, color: '#14301A', fontWeight: 'bold' }}>3 · Tabel</Text>
-                <Text style={{ fontSize: 14, color: '#5E6B55', marginTop: 4 }}>10 tabel, 23 policy</Text>
+                <Text style={{ fontSize: 14, color: '#5E6B55', marginTop: 4 }}>11 tabel, 28 policy</Text>
             </Box>
             <Box style={{ width: 956, flexDirection: 'column' }}>
                 <Text style={{ fontSize: 17, color: '#14301A', lineHeight: 1.55 }}>

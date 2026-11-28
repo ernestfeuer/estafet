@@ -33,7 +33,7 @@ pengguna aktif bulanan.
 | `sb_secret_...` | kunci rahasia Supabase baru | **jangan pernah** |
 
 Kenapa publishable/anon aman ditaruh di aplikasi: kunci itu hanya berlaku
-sejauh **23 policy RLS** di `002_rls.sql` mengizinkan. Tanpa policy, kunci itu
+sejauh policy RLS di `002_rls.sql` dan `011_publik.sql` mengizinkan. Tanpa policy, kunci itu
 tidak bisa membaca apa pun. Sebaliknya `service_role` dan `sb_secret_...`
 melewati RLS sepenuhnya — kalau salah satu masuk ke bundel browser, seluruh
 basis data terbuka.
@@ -48,7 +48,7 @@ jalankan, baru lanjut ke berkas berikutnya. Urutannya wajib.
 | Urutan | Berkas | Isi | Wajib? |
 |---|---|---|---|
 | 1 | `supabase/001_schema.sql` | 10 tabel, enum, indeks, 3 trigger | ya |
-| 2 | `supabase/002_rls.sql` | 23 policy + 3 fungsi bantu | ya |
+| 2 | `supabase/002_rls.sql` | 23 policy untuk pengguna masuk + 3 fungsi bantu | ya |
 | 3 | `supabase/003_functions.sql` | 13 fungsi (RPC transaksi) | ya |
 | 4 | `supabase/004_seed.sql` | 5 akun demo, 6 barang, 18 foto, 2 transaksi | opsional |
 | 5 | `supabase/005_storage.sql` | bucket `item-photos` + 4 policy | ya |
@@ -57,6 +57,7 @@ jalankan, baru lanjut ke berkas berikutnya. Urutannya wajib.
 | 8 | `supabase/008_auth_profile.sql` | profil otomatis untuk pengguna baru email/Google | ya |
 | 9 | `supabase/009_pembayaran.sql` | status bayar + RPC `bayar_qr` / `konfirmasi_bayar_qr` | ya |
 | 10 | `supabase/010_admin_profil.sql` | peran admin, buku komisi, RPC `simpan_profil` / `admin_komisi` | ya |
+| 11 | `supabase/011_publik.sql` | 4 policy SELECT untuk `anon` | ya |
 
 `006_grants.sql` wajib karena tabel yang dibuat di luar SQL Editor Supabase
 (termasuk lewat MCP) **tidak** mendapat grant otomatis. Tanpa berkas ini,
@@ -92,7 +93,7 @@ select count(*) as tabel from information_schema.tables
  where table_schema = 'public';          -- harus 10
 
 select count(*) as policy from pg_policies
- where schemaname = 'public';            -- harus 23
+ where schemaname = 'public';            -- harus 28
 
 select count(*) as fungsi from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
@@ -224,6 +225,20 @@ sebelumnya supaya proyeknya bangun.
   lewat `/profil/edit`. Semua lewat RPC `simpan_profil` yang memeriksa sesi.
 - Admin sungguhan bisa diuji dengan akun Google pemilik; untuk uji otomatis,
   akun demo sementara diberi peran admin lalu dikembalikan setelahnya.
+
+### Alur jelajah dulu, login saat dibutuhkan
+
+- Pengunjung tanpa akun bisa membuka beranda, detail barang, Buku, Papan
+  Dicari, dan halaman legal. `011_publik.sql` memberi hak baca terbatas untuk
+  peran `anon`.
+- Halaman `/jual`, `/pesanan`, `/profil`, `/favorit`, `/barang-saya`, dan
+  `/admin` tetap meminta login.
+- Aksi **Tanya, Pesan, Favorit, Jual, dan Ajukan Permintaan** juga meminta
+  login lewat `/masuk?redirect=<halaman asal>`. Setelah berhasil, pengguna
+  kembali ke halaman tersebut.
+- Data privat (transaksi, chat, favorit, ulasan) tidak diminta saat belum
+  ada sesi, jadi tidak ada galat 401 di konsol.
+- Uji otomatis: `node tools/smoke/estafet-publik.cjs` dari `D:/Workbuddy`.
 
 ### Yang sudah dijaga server, bukan cuma tampilan
 

@@ -49,7 +49,9 @@ export default function AuthCallback() {
         await tungguSesi()
         if (!aktif) return
         setPesan('Berhasil masuk. Mengalihkan…')
-        window.location.replace('/')
+        const tujuan = sessionStorage.getItem('estafet_redirect') || '/'
+        sessionStorage.removeItem('estafet_redirect')
+        window.location.replace(tujuan)
       } catch (error) {
         if (aktif) setPesan('Gagal masuk: ' + error.message)
       }

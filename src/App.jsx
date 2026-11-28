@@ -27,7 +27,17 @@ export default function App() {
   // kalau tidak pengguna akan dikirim ke halaman masuk lagi.
   if (lokasi.pathname === '/auth/callback') return <AuthCallback />
 
-  // Mode Supabase mensyaratkan sesi. Mode memori tetap bisa dibuka tanpa login.
+  // Rute yang benar-benar butuh identitas. Beranda, detail barang, Buku,
+  // Papan Dicari, dan halaman legal bisa dibuka pengunjung tanpa login.
+  const AREA_PRIBADI = [
+    '/jual',
+    '/pesanan',
+    '/profil',
+    '/favorit',
+    '/barang-saya',
+    '/admin',
+  ]
+
   if (namaSumber === 'supabase') {
     if (memuat) {
       return (
@@ -36,7 +46,13 @@ export default function App() {
         </main>
       )
     }
-    if (!authUser) {
+    const butuhSesi =
+      lokasi.pathname === '/masuk' ||
+      AREA_PRIBADI.some(
+        (path) =>
+          lokasi.pathname === path || lokasi.pathname.startsWith(path + '/')
+      )
+    if (!authUser && butuhSesi) {
       return (
         <>
           <Masuk />
@@ -53,6 +69,7 @@ export default function App() {
       <div className="lg:pl-[260px]">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/masuk" element={<Masuk />} />
           <Route path="/barang/:id" element={<ItemDetail />} />
           <Route path="/jual" element={<Sell />} />
           <Route path="/dicari" element={<Wanted />} />

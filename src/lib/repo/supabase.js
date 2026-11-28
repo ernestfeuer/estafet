@@ -167,6 +167,32 @@ function petaTransaksiDariRpc(row) {
 // Ambil seluruh data yang dipakai layar. RLS otomatis membatasi hasil
 // sesuai pengguna yang sedang masuk.
 async function muatSemua() {
+  // Pengunjung belum masuk: RLS hanya mengizinkan tabel publik. Jangan
+  // meminta tabel privat, kalau tidak akan muncul galat 401/42501.
+  const { data: sesi } = await supabase.auth.getSession()
+  if (!sesi?.session) {
+    const [items, photos, profiles, requests] = await Promise.all([
+      supabase.from('items').select('*').order('dibuat_pada', { ascending: false }),
+      supabase.from('item_photos').select('*'),
+      supabase.from('profiles').select('*'),
+      supabase.from('requests').select('*').order('dibuat_pada', { ascending: false }),
+    ])
+    for (const hasil of [items, photos, profiles, requests]) {
+      if (hasil.error) throw new Error(hasil.error.message)
+    }
+    const foto = petaFoto(photos.data)
+    return {
+      users: (profiles.data || []).map(petaProfil),
+      items: (items.data || []).map((row) => petaItem(row, foto)),
+      requests: (requests.data || []).map(petaPermintaan),
+      transactions: [],
+      threads: [],
+      messages: [],
+      favorites: [],
+      reviews: [],
+    }
+  }
+
   const [items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews] =
     await Promise.all([
       supabase.from('items').select('*').order('dibuat_pada', { ascending: false }),

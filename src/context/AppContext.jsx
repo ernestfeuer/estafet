@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   users as dummyUsers,
   items as dummyItems,
@@ -41,7 +42,21 @@ export function AppProvider({ children }) {
   // Di mode memori, pengguna pertama dianggap sedang login seperti sebelumnya.
   // Di mode Supabase, identitas diambil dari sesi Auth.
   const currentUser = useMemo(() => {
-    if (namaSumber !== 'supabase' || !authUser) return users[0]
+    if (namaSumber !== 'supabase') return users[0]
+    if (!authUser) {
+      return {
+        id: null,
+        nama: 'Tamu',
+        avatar: 'gunung',
+        jurusan: '-',
+        angkatan: 2025,
+        kampus: '',
+        peran: 'mahasiswa',
+        terverifikasi: false,
+        rating: 0,
+        jumlahTerjual: 0,
+      }
+    }
     return (
       users.find((u) => u.id === authUser.id) || {
         id: authUser.id,
@@ -57,6 +72,23 @@ export function AppProvider({ children }) {
       }
     )
   }, [users, authUser])
+
+  const navigate = useNavigate()
+
+  // Aksi yang butuh identitas mengarahkan ke halaman masuk, lalu kembali
+  // ke halaman sebelumnya setelah pengguna berhasil login atau daftar.
+  const mintaLogin = useCallback(() => {
+    const tujuan = window.location.pathname + window.location.search
+    navigate(`/masuk?redirect=${encodeURIComponent(tujuan)}`)
+  }, [navigate])
+
+  const butuhAuth = useCallback(() => {
+    if (namaSumber === 'supabase' && !authUser) {
+      mintaLogin()
+      return false
+    }
+    return true
+  }, [namaSumber, authUser, mintaLogin])
 
   const showToast = useCallback((message) => {
     const id = Date.now() + Math.random()
@@ -92,9 +124,9 @@ export function AppProvider({ children }) {
         const sesi = await repo.sesi()
         if (!aktif) return
         setAuthUser(sesi)
-        // Jangan meminta data sebelum ada sesi: RLS akan menolak dengan 401
-        // dan memunculkan toast galat di halaman masuk.
-        if (sesi) await muatData()
+        // Tanpa sesi pun data publik tetap dimuat. Adapter yang memilih
+        // tabel mana yang bisa dibaca sesuai status login.
+        await muatData()
       } finally {
         if (aktif) setMuat(false)
       }
@@ -109,7 +141,7 @@ export function AppProvider({ children }) {
     if (namaSumber !== 'supabase' || !supabase) return
     const { data } = supabase.auth.onAuthStateChange((_peristiwa, session) => {
       setAuthUser(session?.user || null)
-      if (session?.user) muatData()
+      muatData()
     })
     return () => data.subscription.unsubscribe()
   }, [muatData])
@@ -245,6 +277,7 @@ export function AppProvider({ children }) {
 
   const toggleFavorite = useCallback(
     (itemId) => {
+      if (!butuhAuth()) return
       const aktif = favorites.includes(itemId)
       setFavorites((prev) =>
         aktif ? prev.filter((id) => id !== itemId) : [...prev, itemId]
@@ -253,13 +286,14 @@ export function AppProvider({ children }) {
         if (!hasil.ok) showToast(hasil.pesan)
       })
     },
-    [favorites, currentUser.id, showToast]
+    [favorites, currentUser.id, showToast, butuhAuth]
   )
 
   // Barang baru masuk sebagai draft lalu ditayangkan lewat aturan yang sama
   // dengan publish_item(): tanpa tiga foto dan pengakuan kondisi, tidak tayang.
   const addItem = useCallback(
     async (newItem, fotoFile) => {
+      if (!butuhAuth()) return null
       const hasil = await repo.publish({
         item: { ...newItem, id: 'new-' + (Date.now() % 100000), status: 'draft' },
         userId: currentUser.id,
@@ -272,11 +306,12 @@ export function AppProvider({ children }) {
       setItems((prev) => [hasil.data, ...prev])
       return hasil.data
     },
-    [currentUser.id, showToast]
+    [currentUser.id, showToast, butuhAuth]
   )
 
   const addRequest = useCallback(
     async (newRequest) => {
+      if (!butuhAuth()) return null
       const hasil = await repo.permintaan({ data: newRequest, userId: currentUser.id })
       if (!hasil.ok) {
         showToast(hasil.pesan)
@@ -285,7 +320,7 @@ export function AppProvider({ children }) {
       setRequests((prev) => [hasil.data, ...prev])
       return hasil.data
     },
-    [currentUser.id, showToast]
+    [currentUser.id, showToast, butuhAuth]
   )
 
   const setItemStatus = useCallback(
@@ -340,6 +375,7 @@ export function AppProvider({ children }) {
   // tidak membuat transaksi. Ini perbaikan bug lama di ItemDetail.
   const startInquiry = useCallback(
     async (itemId) => {
+      if (!butuhAuth()) return null
       const item = items.find((i) => i.id === itemId)
       if (!item) return null
 
@@ -360,11 +396,12 @@ export function AppProvider({ children }) {
       setThreads((prev) => [hasil.data, ...prev])
       return hasil.data
     },
-    [items, threads, currentUser.id, showToast]
+    [items, threads, currentUser.id, showToast, butuhAuth]
   )
 
   const sendMessage = useCallback(
     async (threadId, teks) => {
+      if (!butuhAuth()) return null
       const isi = String(teks || '').trim()
       if (!threadId || !isi) return null
 
@@ -383,7 +420,7 @@ export function AppProvider({ children }) {
       )
       return hasil.data
     },
-    [currentUser.id, showToast]
+    [currentUser.id, showToast, butuhAuth]
   )
 
   const markThreadRead = useCallback(
@@ -399,12 +436,13 @@ export function AppProvider({ children }) {
         if (!hasil.ok) showToast(hasil.pesan)
       })
     },
-    [currentUser.id, showToast]
+    [currentUser.id, showToast, butuhAuth]
   )
 
   // "Pesan" menahan barang 24 jam dan membuat transaksi.
   const createOrder = useCallback(
     async (itemId, buyerId) => {
+      if (!butuhAuth()) return null
       const item = items.find((i) => i.id === itemId)
       const hasil = await repo.pesan({ item, transactions, userId: buyerId })
       if (!hasil.ok) return null
@@ -432,7 +470,7 @@ export function AppProvider({ children }) {
       )
       return transaction
     },
-    [items, transactions]
+    [items, transactions, butuhAuth]
   )
 
   // Transisi status dengan peran yang jelas:
@@ -593,6 +631,8 @@ export function AppProvider({ children }) {
       daftar,
       masukGoogle,
       keluar,
+      mintaLogin,
+      butuhAuth,
       simpanProfil,
       adminKomisi,
       getUser,
@@ -633,6 +673,8 @@ export function AppProvider({ children }) {
       daftar,
       masukGoogle,
       keluar,
+      mintaLogin,
+      butuhAuth,
       simpanProfil,
       adminKomisi,
       getUser,
