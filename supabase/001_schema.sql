@@ -175,6 +175,10 @@ create table if not exists transactions (
   buyer_id uuid not null references profiles (id) on delete cascade,
   seller_id uuid not null references profiles (id) on delete cascade,
   status status_transaksi not null default 'Kesepakatan',
+  metode_bayar text not null default 'QR',
+  status_bayar text not null default 'belum'
+    check (status_bayar in ('belum', 'menunggu', 'lunas')),
+  dibayar_pada timestamptz,
   hold_expires_at timestamptz,
   alasan_batal text,
   dibuat_pada timestamptz not null default now(),

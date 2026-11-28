@@ -1,6 +1,6 @@
 # Kerangka database Estafet
 
-Delapan berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
+Sembilan berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
 Belum ada kredensial di repo ini; semuanya masih bisa dijalankan kapan saja
 setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 `PANDUAN-SUPABASE.md` di akar proyek.
@@ -15,6 +15,7 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 | 6 | `006_grants.sql` | Hak akses tabel untuk peran `authenticated` (wajib kalau tabel dibuat lewat MCP, bukan SQL Editor) |
 | 7 | `007_status_barang.sql` | RPC `tandai_status_barang`: ubah status dari Barang Saya tanpa menimpa status yang sedang ditransaksikan |
 | 8 | `008_auth_profile.sql` | Trigger `on_auth_user_created`: membuat `public.profiles` otomatis untuk pengguna baru email/Google |
+| 9 | `009_pembayaran.sql` | Kolom `metode_bayar`, `status_bayar`, `dibayar_pada`; RPC `bayar_qr` dan `konfirmasi_bayar_qr`; status tidak bisa maju sebelum bayar dikonfirmasi |
 
 ## Aturan yang ditegakkan database, bukan hanya tampilan
 
@@ -30,7 +31,11 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 4. **Perpindahan status berperan.** `advance_transaction()` hanya
    mengizinkan penjual menandai "diserahkan" dan hanya pembeli menandai
    "selesai".
-5. **Status tidak bisa diubah dari klien.** Hak `UPDATE` pada kolom
+5. **Pembayaran QR simulasi.** Hanya pembeli yang bisa menandai sudah bayar
+   dan hanya penjual yang bisa mengonfirmasi. `advance_transaction()` menolak
+   langkah Kesepakatan → Bertemu sebelum pembayaran dikonfirmasi. QR yang
+   ditampilkan aplikasi bukan QRIS dan tidak memindahkan dana.
+6. **Status tidak bisa diubah dari klien.** Hak `UPDATE` pada kolom
    `items.status` dicabut; semua perubahan lewat RPC.
 
 ## Setelah ditempel
@@ -63,10 +68,10 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 
 ## Cara menguji berkas ini tanpa Supabase
 
-Berkas 001–004 dan 008 sudah dijalankan pada Postgres sungguhan
+Berkas 001–004, 008, dan 009 sudah dijalankan pada Postgres sungguhan
 (PGlite/WASM) lewat `tools/smoke/uji-sql.cjs` di ruang kerja. Hasil terakhir:
-lima berkas lolos, 23 policy, 14 fungsi, profil pengguna baru dibuat
-otomatis, dan dua aturan bisnis di atas terbukti menolak input yang salah.
+enam berkas lolos, 23 policy, 16 fungsi, profil pengguna baru dibuat
+otomatis, dan aturan bisnis di atas terbukti menolak input yang salah.
 
 `005_storage.sql` tidak ikut uji itu karena memakai skema `storage` milik
 Supabase, yang tidak ada di Postgres biasa. Berkas itu baru terbukti benar

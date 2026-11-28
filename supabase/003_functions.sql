@@ -155,6 +155,9 @@ begin
   end if;
 
   if v_trx.status = 'Kesepakatan' then
+    if coalesce(v_trx.status_bayar, 'belum') <> 'lunas' then
+      raise exception 'Pembayaran QR belum dikonfirmasi penjual' using errcode = 'P0001';
+    end if;
     if v_trx.hold_expires_at is not null and v_trx.hold_expires_at < now() then
       raise exception 'Penahanan 24 jam sudah berakhir' using errcode = 'P0001';
     end if;

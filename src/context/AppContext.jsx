@@ -390,6 +390,9 @@ export function AppProvider({ children }) {
         buyerId,
         sellerId: item.sellerId,
         status: 'Kesepakatan',
+        metodeBayar: 'QR',
+        statusBayar: 'belum',
+        dibayarPada: null,
         waktu: sekarang,
         holdExpiresAt: sekarang + HOLD_MS,
         riwayat: [{ status: 'Kesepakatan', oleh: buyerId, waktu: sekarang }],
@@ -441,6 +444,49 @@ export function AppProvider({ children }) {
       return updated
     },
     [transactions]
+  )
+
+  const bayarQR = useCallback(
+    async (transactionId, actorId) => {
+      const transaction = transactions.find((t) => t.id === transactionId)
+      const hasil = await repo.bayarQR({ transaction, userId: actorId })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      const updated = {
+        ...transaction,
+        metodeBayar: 'QR',
+        statusBayar: 'menunggu',
+        dibayarPada: null,
+      }
+      setTransactions((prev) =>
+        prev.map((t) => (t.id === transactionId ? updated : t))
+      )
+      return updated
+    },
+    [transactions, showToast]
+  )
+
+  const konfirmasiBayarQR = useCallback(
+    async (transactionId, actorId) => {
+      const transaction = transactions.find((t) => t.id === transactionId)
+      const hasil = await repo.konfirmasiBayarQR({ transaction, userId: actorId })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      const updated = {
+        ...transaction,
+        statusBayar: 'lunas',
+        dibayarPada: Date.now(),
+      }
+      setTransactions((prev) =>
+        prev.map((t) => (t.id === transactionId ? updated : t))
+      )
+      return updated
+    },
+    [transactions, showToast]
   )
 
   const cancelTransaction = useCallback(
@@ -531,6 +577,8 @@ export function AppProvider({ children }) {
       markThreadRead,
       createOrder,
       advanceTransaction,
+      bayarQR,
+      konfirmasiBayarQR,
       cancelTransaction,
       setTransactionStatus,
       addReview,
@@ -567,6 +615,8 @@ export function AppProvider({ children }) {
       markThreadRead,
       createOrder,
       advanceTransaction,
+      bayarQR,
+      konfirmasiBayarQR,
       cancelTransaction,
       setTransactionStatus,
       addReview,

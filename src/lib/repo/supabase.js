@@ -86,6 +86,9 @@ function petaTransaksi(row, events) {
     buyerId: row.buyer_id,
     sellerId: row.seller_id,
     status: row.status,
+    metodeBayar: row.metode_bayar || 'QR',
+    statusBayar: row.status_bayar || 'belum',
+    dibayarPada: ms(row.dibayar_pada),
     waktu: ms(row.dibuat_pada),
     holdExpiresAt: ms(row.hold_expires_at),
     alasanBatal: row.alasan_batal || undefined,
@@ -151,6 +154,9 @@ function petaTransaksiDariRpc(row) {
     buyerId: row.buyer_id,
     sellerId: row.seller_id,
     status: row.status,
+    metodeBayar: row.metode_bayar || 'QR',
+    statusBayar: row.status_bayar || 'belum',
+    dibayarPada: ms(row.dibayar_pada),
     waktu: ms(row.dibuat_pada),
     holdExpiresAt: ms(row.hold_expires_at),
     riwayat: [{ status: row.status, oleh: row.buyer_id, waktu: Date.now() }],
@@ -315,6 +321,26 @@ export const repoSupabase = {
       return berhasil({ ke: row.status })
     } catch (error) {
       return gagal('GAGAL_MAJUKAN', error.message)
+    }
+  },
+
+  async bayarQR({ transaction }) {
+    try {
+      const row = periksa(await supabase.rpc('bayar_qr', { p_trx: transaction.id }))
+      return berhasil({ statusBayar: row.status_bayar })
+    } catch (error) {
+      return gagal('GAGAL_BAYAR', error.message)
+    }
+  },
+
+  async konfirmasiBayarQR({ transaction }) {
+    try {
+      const row = periksa(
+        await supabase.rpc('konfirmasi_bayar_qr', { p_trx: transaction.id })
+      )
+      return berhasil({ statusBayar: row.status_bayar })
+    } catch (error) {
+      return gagal('GAGAL_KONFIRMASI_BAYAR', error.message)
     }
   },
 

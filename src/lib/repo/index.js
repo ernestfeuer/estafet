@@ -45,6 +45,21 @@ const memori = {
   async batal(arg) {
     return periksaBatal(arg)
   },
+  async bayarQR({ transaction, userId }) {
+    if (!transaction || transaction.buyerId !== userId) {
+      return { ok: false, pesan: 'Hanya pembeli yang bisa menandai sudah bayar' }
+    }
+    return berhasil({ statusBayar: 'menunggu' })
+  },
+  async konfirmasiBayarQR({ transaction, userId }) {
+    if (!transaction || transaction.sellerId !== userId) {
+      return { ok: false, pesan: 'Hanya penjual yang bisa mengonfirmasi pembayaran' }
+    }
+    if (transaction.statusBayar !== 'menunggu') {
+      return { ok: false, pesan: 'Pembeli belum menandai sudah bayar' }
+    }
+    return berhasil({ statusBayar: 'lunas' })
+  },
   async kedaluwarsa(transactions, sekarang) {
     return penahananKedaluwarsa(transactions, sekarang)
   },

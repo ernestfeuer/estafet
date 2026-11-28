@@ -3,9 +3,9 @@ import { ArrowLeft } from 'lucide-react'
 import Page from '../components/Page.jsx'
 
 // Dua halaman legal: Kebijakan Privasi dan Syarat & Ketentuan.
-// Isinya sengaja jujur soal status prototipe: belum ada server, belum ada
-// akun, dan belum ada pembayaran. Bagian yang akan berubah setelah backend
-// aktif ditandai dengan "Setelah versi online aktif".
+// Isinya sengaja jujur soal status prototipe: server dan akun sudah aktif,
+// tetapi pembayaran masih simulasi QR tanpa gateway. Bagian yang akan
+// berubah saat rilis ditandai dengan "Setelah versi online aktif".
 const TERAKHIR = '22 November 2026'
 
 const ISI = {
@@ -97,6 +97,15 @@ const ISI = {
           'Setelah kamu menekan "Pesan", barang ditahan untukmu selama 24 jam.',
           'Kalau tidak ada kabar sampai batas waktu, pesanan batal otomatis dan barang kembali tersedia.',
           'Pembatalan sepihak tidak bisa dilakukan setelah penjual menandai barang sudah diserahkan.',
+        ],
+      },
+      {
+        judul: 'Pembayaran QR (simulasi)',
+        poin: [
+          'QR yang ditampilkan Estafet hanya berisi detail pesanan. QR ini bukan QRIS resmi dan tidak bisa menerima uang.',
+          'Tidak ada dana yang benar-benar berpindah melalui Estafet. Pembayaran riil, bila ada, dilakukan langsung antar pengguna di luar aplikasi.',
+          'Status "sudah bayar" hanya dicatat setelah pembeli menandainya dan penjual mengonfirmasi.',
+          'Komisi yang ditampilkan adalah simulasi untuk keperluan demo, bukan biaya yang benar-benar dipungut.',
         ],
       },
       {

@@ -18,7 +18,15 @@ import StatusChip from '../components/StatusChip.jsx'
 import RatingForm from '../components/RatingForm.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import ChatSheet from '../components/ChatSheet.jsx'
+import PaymentQr from '../components/PaymentQr.jsx'
 import { formatPrice, formatWaktu } from '../utils/format.js'
+import {
+  KOMISI_SIMULASI,
+  labelBayar,
+  statusBayar,
+  teksQr,
+  terimaPenjual,
+} from '../utils/pembayaran.js'
 import { useApp } from '../context/AppContext.jsx'
 
 const TABS = [
@@ -37,6 +45,8 @@ export default function Orders() {
     messages,
     getUser,
     advanceTransaction,
+    bayarQR,
+    konfirmasiBayarQR,
     cancelTransaction,
     setTransactionStatus,
     setItemStatus,
@@ -113,6 +123,20 @@ export default function Orders() {
     }
     if (updated.status === 'Selesai') {
       showToast('Transaksi selesai. Jangan lupa beri rating.')
+    }
+  }
+
+  const onBayar = async (transaction) => {
+    const updated = await bayarQR(transaction.id, currentUser.id)
+    if (updated) {
+      showToast('Pembayaran QR dicatat. Menunggu konfirmasi penjual.')
+    }
+  }
+
+  const onKonfirmasiBayar = async (transaction) => {
+    const updated = await konfirmasiBayarQR(transaction.id, currentUser.id)
+    if (updated) {
+      showToast('Pembayaran dikonfirmasi. Transaksi bisa dilanjutkan.')
     }
   }
 
@@ -252,6 +276,17 @@ export default function Orders() {
             const reviewed = reviews.some((r) => r.transactionId === transaction.id)
             const nextLabel = aksiBerikut(transaction)
             const menunggu = pesanMenunggu(transaction)
+            const bayar = statusBayar(transaction)
+            const perluQr =
+              tab === 'dibeli' &&
+              ['Kesepakatan', 'Bertemu'].includes(transaction.status) &&
+              bayar !== 'lunas'
+            const tungguKonfirmasi =
+              tab === 'dijual' &&
+              bayar === 'menunggu' &&
+              !['Dibatalkan', 'Selesai'].includes(transaction.status)
+            const bisaLanjut =
+              transaction.status !== 'Kesepakatan' || bayar === 'lunas'
             const sisaJam =
               transaction.status === 'Kesepakatan' && transaction.holdExpiresAt
                 ? Math.max(
@@ -282,6 +317,9 @@ export default function Orders() {
                     <p className="mt-1 text-price text-forest">{formatPrice(item.harga)}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <StatusChip status={transaction.status} />
+                      <span className="text-caption font-semibold text-text-muted">
+                        {labelBayar(transaction)}
+                      </span>
                       <span className="text-caption text-text-muted">
                         {formatWaktu(transaction.waktu)}
                       </span>
@@ -325,11 +363,61 @@ export default function Orders() {
                     </p>
                   )}
 
+                  {perluQr && (
+                    <div className="rounded-photo border border-border bg-lime-tint p-3">
+                      <p className="mb-2 text-caption font-semibold text-forest">
+                        Bayar lewat QR
+                      </p>
+                      <PaymentQr
+                        teks={teksQr(transaction, item, item.harga)}
+                        harga={item.harga}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onBayar(transaction)}
+                        disabled={bayar === 'menunggu'}
+                        className="btn-primary mt-2 w-full disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {bayar === 'menunggu'
+                          ? 'Menunggu konfirmasi penjual'
+                          : 'Saya sudah bayar'}
+                      </button>
+                    </div>
+                  )}
+
+                  {tungguKonfirmasi && (
+                    <div className="rounded-photo bg-warning-bg p-3">
+                      <p className="text-caption font-semibold text-warning">
+                        Pembeli menandai sudah bayar. Periksa bukti lalu konfirmasi.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onKonfirmasiBayar(transaction)}
+                        className="btn-primary mt-2 w-full"
+                      >
+                        Konfirmasi pembayaran
+                      </button>
+                    </div>
+                  )}
+
+                  {tab === 'dijual' && transaction.status !== 'Dibatalkan' && (
+                    <p className="rounded-photo bg-cream px-3 py-2 text-caption text-text-muted">
+                      Kamu terima {formatPrice(terimaPenjual(item.harga))} setelah
+                      komisi simulasi {Math.round(KOMISI_SIMULASI * 100)}%.
+                    </p>
+                  )}
+
                   {nextLabel && (
                     <button
                       type="button"
                       onClick={() => onAdvance(transaction)}
-                      className="btn-primary"
+                      disabled={!bisaLanjut}
+                      title={
+                        bisaLanjut
+                          ? undefined
+                          : 'Selesaikan pembayaran QR dulu'
+                      }
+                      className="btn-primary disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {nextLabel}
                       <ArrowRight size={18} strokeWidth={2} />

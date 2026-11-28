@@ -55,6 +55,7 @@ jalankan, baru lanjut ke berkas berikutnya. Urutannya wajib.
 | 6 | `supabase/006_grants.sql` | hak akses tabel untuk `authenticated` | **ya** kalau tabel dibuat lewat MCP |
 | 7 | `supabase/007_status_barang.sql` | RPC ubah status dari Barang Saya | ya |
 | 8 | `supabase/008_auth_profile.sql` | profil otomatis untuk pengguna baru email/Google | ya |
+| 9 | `supabase/009_pembayaran.sql` | status bayar + RPC `bayar_qr` / `konfirmasi_bayar_qr` | ya |
 
 `006_grants.sql` wajib karena tabel yang dibuat di luar SQL Editor Supabase
 (termasuk lewat MCP) **tidak** mendapat grant otomatis. Tanpa berkas ini,
@@ -94,7 +95,7 @@ select count(*) as policy from pg_policies
 
 select count(*) as fungsi from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
- where n.nspname = 'public';             -- harus 14
+ where n.nspname = 'public';             -- harus 16
 
 select count(*) as barang from items;    -- 6 kalau seed dijalankan
 ```
@@ -196,6 +197,19 @@ sebelumnya supaya proyeknya bangun.
    mengalihkan. Pastikan build terbaru dipakai (`index-Djrjf80Z.js` atau
    lebih baru) dan service worker di-refresh sekali. Penyebabnya bukan
    *Callback URL for OAuth*—kolom itu harus tetap Supabase.
+
+### Pembayaran QR simulasi
+
+- Halaman **Pesanan** menampilkan QR yang dibuat aplikasi dari id transaksi,
+  nama barang, dan harga. Ini **bukan QRIS** dan tidak bisa menerima uang.
+- Pembeli menekan **Saya sudah bayar**; penjual melihat tagihan lalu menekan
+  **Konfirmasi pembayaran**. Status Kesepakatan → Bertemu baru bisa dijalankan
+  setelah konfirmasi penjual.
+- Komisi 5% yang ditampilkan di sisi penjual hanya simulasi, bukan biaya
+  yang benar-benar dipungut.
+- Data demo sengaja disimpan dengan `status_bayar = 'belum'` pada transaksi
+  Meja Belajar Kayu 120 cm supaya alur QR bisa dicoba.
+- Uji otomatis: `node tools/smoke/estafet-pembayaran.cjs` dari `D:/Workbuddy`.
 
 ### Yang sudah dijaga server, bukan cuma tampilan
 

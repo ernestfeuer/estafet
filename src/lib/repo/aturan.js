@@ -97,6 +97,11 @@ export function periksaMajukan({ transaction, userId, sekarang = Date.now() }) {
   if (userId !== buyerId && userId !== sellerId) return tolak(KODE.BUKAN_PIHAK)
 
   if (status === STATUS.KESEPAKATAN) {
+    // Transaksi lama tidak punya kolom ini; dianggap lunas agar alur lama
+    // tetap berjalan. Transaksi baru selalu memulai dengan 'belum'.
+    if (transaction.statusBayar && transaction.statusBayar !== 'lunas') {
+      return tolak(KODE.BAYAR_BELUM)
+    }
     if (transaction.holdExpiresAt && transaction.holdExpiresAt < sekarang) {
       return tolak(KODE.PENAHANAN_HABIS)
     }

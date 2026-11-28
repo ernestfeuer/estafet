@@ -21,6 +21,7 @@ export const KODE = {
   SUDAH_SELESAI: 'SUDAH_SELESAI',
   SUDAH_DISERAHKAN: 'SUDAH_DISERAHKAN',
   TRANSAKSI_TIDAK_ADA: 'TRANSAKSI_TIDAK_ADA',
+  BAYAR_BELUM: 'BAYAR_BELUM',
 }
 
 // Pesan sengaja ditulis sebagai kalimat yang bisa langsung ditampilkan.
@@ -42,6 +43,7 @@ const PESAN = {
   [KODE.SUDAH_DISERAHKAN]:
     'Barang sudah diserahkan; selesaikan lewat konfirmasi pembeli',
   [KODE.TRANSAKSI_TIDAK_ADA]: 'Transaksi tidak ditemukan',
+  [KODE.BAYAR_BELUM]: 'Pembayaran QR belum dikonfirmasi penjual',
 }
 
 export function pesanUntuk(kode) {

@@ -484,6 +484,9 @@ export const transactions = [
     buyerId: 'u1',
     sellerId: 'u5',
     status: 'Kesepakatan',
+    metodeBayar: 'QR',
+    statusBayar: 'belum',
+    dibayarPada: null,
     waktu: 'Baru saja',
     // Sisa penahanan ±20 jam supaya hitung mundur terlihat saat demo.
     holdExpiresAt: Date.now() + 20 * 60 * 60 * 1000,
@@ -495,6 +498,9 @@ export const transactions = [
     buyerId: 'u3',
     sellerId: 'u1',
     status: 'Bertemu',
+    metodeBayar: 'QR',
+    statusBayar: 'lunas',
+    dibayarPada: Date.now() - 43200000,
     waktu: 'Kemarin',
     riwayat: [
       { status: 'Kesepakatan', oleh: 'u3', waktu: Date.now() - 86400000 },
@@ -507,6 +513,9 @@ export const transactions = [
     buyerId: 'u4',
     sellerId: 'u1',
     status: 'Selesai',
+    metodeBayar: 'QR',
+    statusBayar: 'lunas',
+    dibayarPada: Date.now() - 250000000,
     waktu: '3 hari lalu',
     riwayat: [
       { status: 'Kesepakatan', oleh: 'u4', waktu: Date.now() - 259200000 },
