@@ -101,6 +101,14 @@
   animation: fadeDown 180ms ease-out;
 }
 
+/* Hormati preferensi pengguna yang mematikan animasi (pengaturan OS). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-up,
+  .animate-fade-down {
+    animation: none;
+  }
+}
+
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;

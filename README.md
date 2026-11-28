@@ -63,7 +63,7 @@ src/
     RatingForm.jsx          input bintang dan komentar
     StatusChip.jsx          chip status (tersedia/dipesan/terjual/didonasikan/transaksi)
     Toast.jsx               notifikasi di atas
-    Logo.jsx                logo dua panah melingkar dalam kotak hijau hutan
+    LogoHorizontal.jsx      logo horizontal baru (ikon buku + tulisan Estafet, varian hijau)
   pages/
     Home.jsx                beranda dengan pencarian, chip, filter, kisi kartu
     ItemDetail.jsx          detail barang + profil penjual + stepper + bar melayang
@@ -115,7 +115,7 @@ Acuan tampilan: **`DESIGN_v2.md`** (Lime dan Hijau Hutan), menggantikan `DESIGN.
 
 - **Palet:** `lime #A4CF3A` untuk isian (tombol utama, chip aktif, tab aktif, saklar, banner), `forest #14301A` untuk semua teks dan ikon, `lime-tint #EAF4D3` untuk latar chip dan ilustrasi, `cream #F7F9EE` untuk latar halaman, latar luar layar lebar `#EEF2E2`.
 - **Aturan kontras:** lime tidak pernah dipakai sebagai warna teks, dan tidak ada teks putih di atas lime. Di atas lime selalu `forest`.
-- **Bentuk:** kartu 20 px, foto 16 px, banner dan foto besar 24 px, miniatur 12 px, tombol/input/chip bulat penuh. Tombol dan input tinggi 52 px. Kartu memakai garis, bukan bayangan.
+- **Bentuk:** kartu 20 px, foto 16 px, banner dan foto besar 24 px, miniatur 12 px, tombol/input/chip bulat penuh. Tombol dan input tinggi 52 px. Kartu memakai garis, bukan bayangan — **kecuali** rel samping desktop (revisi 2026-11-28 mengikuti referensi `design/reference/`): menu aktif berupa pil putih dengan bayangan halus token `shadow-pill`, panel memakai `frame #EEF2E2`, dan badge Pesanan `rounded-badge` warna forest.
 - **Layout:** responsif. Ponsel: lebar maksimal 480 px dengan navigasi pil melayang di bawah. Desktop (≥ 1024 px): rel samping 260 px berisi logo, menu, tombol Jual, dan kartu pengguna; kanvas 960–1180 px sesuai halaman. Kisi barang 2 kolom di ponsel, 3 kolom ≥ 768 px, 4 kolom ≥ 1280 px. Detail dan Jual memakai dua kolom di desktop (foto di kiri, isi di kanan).
 - **Navigasi:** pil putih melayang 64 px (maksimal 440 px, 16 px dari bawah). Menu aktif berupa pil `lime-tint` dengan ikon dan label; menu tidak aktif hanya ikon. Navigasi disembunyikan di **Detail barang** dan **Jual barang** karena keduanya punya bar tombol melayang sendiri.
 - **Gambar barang:** foto produk asli di `public/produk/<id>.jpg` (17 foto, 800 × 800 JPEG, dibuat khusus untuk prototype ini). Kalau pengguna mengunggah foto sendiri di form Jual, foto itu yang dipakai. Kalau foto gagal dimuat, `ProductImage` otomatis kembali ke ilustrasi SVG di `src/components/ProductIllustration.jsx`.

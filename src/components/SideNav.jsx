@@ -64,9 +64,16 @@ export default function SideNav() {
   const itemKelas = (active) =>
     `flex h-11 items-center gap-3 rounded-control px-3.5 text-body transition-colors duration-150 ${
       active
-        ? 'bg-surface font-semibold text-forest shadow-[0_2px_10px_rgba(20,48,26,0.08)]'
+        ? 'bg-surface font-semibold text-forest shadow-pill'
         : 'font-medium text-text-muted hover:bg-white/60 hover:text-forest'
     }`
+
+  // Satu daftar menu: grup utama, pemisah, lalu grup akun (dengan badge).
+  const daftarMenu = [
+    ...GRUP_UTAMA.map((menu) => ({ ...menu, tipe: 'menu' })),
+    { tipe: 'pemisah' },
+    ...grupAkun.map((menu) => ({ ...menu, tipe: 'menu' })),
+  ]
 
   return (
     <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[260px] flex-col bg-frame px-4 py-6 lg:flex">
@@ -93,28 +100,18 @@ export default function SideNav() {
       </form>
 
       <nav className="mt-4 flex flex-col">
-        {GRUP_UTAMA.map((menu) => {
-          const Icon = menu.icon
-          const active = isActive(menu.to)
+        {daftarMenu.map((item) => {
+          if (item.tipe === 'pemisah') {
+            return <div key="pemisah" className="my-3 h-px bg-border/70" role="presentation" />
+          }
+          const Icon = item.icon
+          const active = isActive(item.to)
           return (
-            <NavLink key={menu.to} to={menu.to} className={itemKelas(active)}>
+            <NavLink key={item.to} to={item.to} className={itemKelas(active)}>
               <Icon size={20} strokeWidth={active ? 2.2 : 2} />
-              {menu.label}
-            </NavLink>
-          )
-        })}
-
-        <div className="my-3 h-px bg-border/70" role="presentation" />
-
-        {grupAkun.map((menu) => {
-          const Icon = menu.icon
-          const active = isActive(menu.to)
-          return (
-            <NavLink key={menu.to} to={menu.to} className={itemKelas(active)}>
-              <Icon size={20} strokeWidth={active ? 2.2 : 2} />
-              <span className="flex-1">{menu.label}</span>
-              {menu.badge && pesananAktif > 0 && (
-                <span className="rounded-md bg-forest px-2 py-0.5 text-caption font-bold text-white">
+              <span className="flex-1">{item.label}</span>
+              {item.badge && pesananAktif > 0 && (
+                <span className="rounded-badge bg-forest px-2 py-0.5 text-caption font-bold text-white">
                   {pesananAktif}
                 </span>
               )}

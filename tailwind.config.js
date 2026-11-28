@@ -43,11 +43,14 @@ export default {
         bar: '28px',
         control: '16px',
         chip: '999px',
+        badge: '6px',
       },
       boxShadow: {
         card: 'none',
         float: '0 8px 24px rgba(20, 48, 26, 0.10)',
         bar: '0 8px 24px rgba(20, 48, 26, 0.10)',
+        // Pil menu aktif di rel samping: bayangan jauh lebih halus dari float.
+        pill: '0 2px 10px rgba(20, 48, 26, 0.08)',
       },
       fontSize: {
         title: ['24px', { lineHeight: '1.25', fontWeight: '800' }],
