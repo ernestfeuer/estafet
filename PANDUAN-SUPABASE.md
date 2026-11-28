@@ -168,19 +168,34 @@ sebelumnya supaya proyeknya bangun.
 
 1. Buka <https://console.cloud.google.com/apis/credentials> → buat
    **OAuth client ID** dengan tipe **Web application**.
-2. Di *Authorized JavaScript origins*, tambahkan origin aplikasi yang
-   dipakai (localhost saat uji, domain deploy saat sudah online).
+2. Di *Authorized JavaScript origins*, tambahkan
+   `http://localhost:5199` dan `http://127.0.0.1:5199`. Nanti setelah
+   deploy tambahkan origin domain/application link.
 3. Di *Authorized redirect URIs*, tambahkan callback Supabase:
    `https://meclfdfplixsosvosqks.supabase.co/auth/v1/callback`
-   — salin persis dari halaman **Authentication → Providers → Google**
-   di Supabase bila berbeda.
-4. Salin **Client ID** dan **Client Secret** ke halaman provider Google
-   di Supabase, lalu aktifkan provider tersebut.
-5. Di **Authentication → URL Configuration**, tambahkan
-   `https://<domain-deploy>/auth/callback` ke *Redirect URLs*.
+   — salin persis dari halaman provider Google di Supabase bila berbeda.
+4. Di Supabase buka **Authentication → Sign In / Providers** (di sidebar
+   grup *Configuration*). **Jangan** pakai menu *OAuth Server*: menu itu
+   membuat Supabase menjadi identity provider bagi aplikasi lain, bukan
+   untuk login Google ke Estafet.
+5. Di daftar *Sign In / Providers*, klik **Google**, aktifkan provider,
+   lalu tempel **Client ID** dan **Client Secret** dari Google Cloud.
+   Simpan. Jika tertulis *Callback URL*, pastikan nilainya sama persis
+   dengan langkah 3.
+6. Masih di Supabase, buka **Authentication → URL Configuration**.
+   Isi **Site URL** dengan `http://localhost:5199` saat uji lokal, lalu
+   tambahkan ke **Redirect URLs**:
+   - `http://localhost:5199/auth/callback`
+   - `https://<domain-deploy>/auth/callback` (nanti setelah publish)
+   
    Tanpa ini Supabase akan menolak pengalihan balik.
-6. Kalau email baru tetap tidak bisa masuk, cek apakah *Confirm email*
+7. Kalau email baru tetap tidak bisa masuk, cek apakah *Confirm email*
    aktif. Supabase akan mengirim tautan verifikasi sebelum sesi dibuat.
+8. Jika setelah Google login malah kembali ke halaman masuk: halaman
+   `/auth/callback` sekarang menunggu sesi benar-benar tersimpan sebelum
+   mengalihkan. Pastikan build terbaru dipakai (`index-Djrjf80Z.js` atau
+   lebih baru) dan service worker di-refresh sekali. Penyebabnya bukan
+   *Callback URL for OAuth*—kolom itu harus tetap Supabase.
 
 ### Yang sudah dijaga server, bukan cuma tampilan
 
