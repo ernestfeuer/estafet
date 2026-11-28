@@ -50,6 +50,7 @@ export function AppProvider({ children }) {
         jurusan: '-',
         angkatan: 2025,
         kampus: '',
+        peran: 'mahasiswa',
         terverifikasi: false,
         rating: 0,
         jumlahTerjual: 0,
@@ -204,6 +205,33 @@ export function AppProvider({ children }) {
     setAuthUser(null)
     setFavorites([])
   }, [])
+
+  const simpanProfil = useCallback(
+    async (data) => {
+      const hasil = await repo.simpanProfil({
+        ...data,
+        userId: authUser?.id || currentUser.id,
+      })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      setUsers((prev) =>
+        prev.map((u) => (u.id === hasil.data.profil.id ? hasil.data.profil : u))
+      )
+      return hasil.data.profil
+    },
+    [authUser, currentUser, showToast]
+  )
+
+  const adminKomisi = useCallback(async () => {
+    const hasil = await repo.adminKomisi()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return null
+    }
+    return hasil.data
+  }, [showToast])
 
   const getUser = useCallback(
     (id) => users.find((u) => u.id === id) || null,
@@ -565,6 +593,8 @@ export function AppProvider({ children }) {
       daftar,
       masukGoogle,
       keluar,
+      simpanProfil,
+      adminKomisi,
       getUser,
       getItem,
       showToast,
@@ -603,6 +633,8 @@ export function AppProvider({ children }) {
       daftar,
       masukGoogle,
       keluar,
+      simpanProfil,
+      adminKomisi,
       getUser,
       getItem,
       showToast,

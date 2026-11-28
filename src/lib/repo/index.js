@@ -73,6 +73,25 @@ const memori = {
   async sesi() {
     return null
   },
+  async simpanProfil({ userId, nama, jurusan, angkatan, kampus, avatar }) {
+    if (!userId) {
+      return { ok: false, pesan: 'Kamu harus masuk untuk mengubah profil' }
+    }
+    return berhasil({
+      profil: {
+        id: userId,
+        nama,
+        jurusan,
+        angkatan,
+        kampus,
+        avatar,
+        peran: 'mahasiswa',
+      },
+    })
+  },
+  async adminKomisi() {
+    return { ok: false, pesan: 'Halaman admin hanya tersedia dalam mode Supabase' }
+  },
   async masuk() {
     return berhasil(null)
   },

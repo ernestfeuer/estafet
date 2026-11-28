@@ -73,6 +73,7 @@ function petaProfil(row) {
     jurusan: row.jurusan,
     angkatan: row.angkatan,
     kampus: row.kampus,
+    peran: row.peran || 'mahasiswa',
     terverifikasi: row.terverifikasi,
     rating: Number(row.rating_rata),
     jumlahTerjual: row.jumlah_terjual,
@@ -270,6 +271,31 @@ export const repoSupabase = {
   async keluar() {
     const { error } = await supabase.auth.signOut()
     if (error) throw new Error(error.message)
+  },
+
+  async simpanProfil({ nama, jurusan, angkatan, kampus, avatar }) {
+    try {
+      const row = periksa(
+        await supabase.rpc('simpan_profil', {
+          p_nama: nama,
+          p_jurusan: jurusan,
+          p_angkatan: angkatan,
+          p_kampus: kampus,
+          p_avatar: avatar,
+        })
+      )
+      return berhasil({ profil: petaProfil(row) })
+    } catch (error) {
+      return gagal('GAGAL_SIMPAN_PROFIL', error.message)
+    }
+  },
+
+  async adminKomisi() {
+    try {
+      return berhasil(periksa(await supabase.rpc('admin_komisi')))
+    } catch (error) {
+      return gagal('GAGAL_ADMIN_KOMISI', error.message)
+    }
   },
 
   muatSemua,

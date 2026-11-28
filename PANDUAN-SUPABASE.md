@@ -56,6 +56,7 @@ jalankan, baru lanjut ke berkas berikutnya. Urutannya wajib.
 | 7 | `supabase/007_status_barang.sql` | RPC ubah status dari Barang Saya | ya |
 | 8 | `supabase/008_auth_profile.sql` | profil otomatis untuk pengguna baru email/Google | ya |
 | 9 | `supabase/009_pembayaran.sql` | status bayar + RPC `bayar_qr` / `konfirmasi_bayar_qr` | ya |
+| 10 | `supabase/010_admin_profil.sql` | peran admin, buku komisi, RPC `simpan_profil` / `admin_komisi` | ya |
 
 `006_grants.sql` wajib karena tabel yang dibuat di luar SQL Editor Supabase
 (termasuk lewat MCP) **tidak** mendapat grant otomatis. Tanpa berkas ini,
@@ -95,7 +96,7 @@ select count(*) as policy from pg_policies
 
 select count(*) as fungsi from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
- where n.nspname = 'public';             -- harus 16
+ where n.nspname = 'public';             -- harus 19
 
 select count(*) as barang from items;    -- 6 kalau seed dijalankan
 ```
@@ -210,6 +211,19 @@ sebelumnya supaya proyeknya bangun.
 - Data demo sengaja disimpan dengan `status_bayar = 'belum'` pada transaksi
   Meja Belajar Kayu 120 cm supaya alur QR bisa dicoba.
 - Uji otomatis: `node tools/smoke/estafet-pembayaran.cjs` dari `D:/Workbuddy`.
+
+### Admin dan edit profil
+
+- Pemilik project (`ernestfeuer@gmail.com`) mendapat `peran = 'admin'` lewat
+  `010_admin_profil.sql`. Admin melihat menu **Admin** di navigasi.
+- Halaman `/admin` menampilkan total dan rincian `komisi_ledger`. Ini catatan
+  simulasi, bukan uang yang benar-benar diterima atau masuk rekening.
+- Baris komisi dibuat otomatis oleh trigger saat transaksi berstatus `Selesai`
+  dan pembayaran `lunas`. Nominalnya 5% dari harga barang.
+- Pengguna bisa mengubah nama, jurusan, angkatan, kampus, dan ilustrasi profil
+  lewat `/profil/edit`. Semua lewat RPC `simpan_profil` yang memeriksa sesi.
+- Admin sungguhan bisa diuji dengan akun Google pemilik; untuk uji otomatis,
+  akun demo sementara diberi peran admin lalu dikembalikan setelahnya.
 
 ### Yang sudah dijaga server, bukan cuma tampilan
 

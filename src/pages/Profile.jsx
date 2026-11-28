@@ -87,10 +87,17 @@ export default function Profile() {
               label="Barang Saya"
               to="/barang-saya"
             />
+            {currentUser?.peran === 'admin' && (
+              <MenuRow
+                icon={<ShieldCheck size={20} strokeWidth={2} />}
+                label="Halaman Admin"
+                to="/admin"
+              />
+            )}
             <MenuRow
               icon={<Settings size={20} strokeWidth={2} />}
-              label="Pengaturan Akun"
-              onClick={() => showToast('Halaman pengaturan masih dalam pengerjaan')}
+              label="Ubah Profil"
+              to="/profil/edit"
             />
             <MenuRow
               icon={<ShieldCheck size={20} strokeWidth={2} />}

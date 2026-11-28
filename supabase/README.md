@@ -1,6 +1,6 @@
 # Kerangka database Estafet
 
-Sembilan berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
+Sepuluh berkas SQL yang siap ditempel ke **SQL Editor Supabase**, berurutan.
 Belum ada kredensial di repo ini; semuanya masih bisa dijalankan kapan saja
 setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 `PANDUAN-SUPABASE.md` di akar proyek.
@@ -16,6 +16,7 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 | 7 | `007_status_barang.sql` | RPC `tandai_status_barang`: ubah status dari Barang Saya tanpa menimpa status yang sedang ditransaksikan |
 | 8 | `008_auth_profile.sql` | Trigger `on_auth_user_created`: membuat `public.profiles` otomatis untuk pengguna baru email/Google |
 | 9 | `009_pembayaran.sql` | Kolom `metode_bayar`, `status_bayar`, `dibayar_pada`; RPC `bayar_qr` dan `konfirmasi_bayar_qr`; status tidak bisa maju sebelum bayar dikonfirmasi |
+| 10 | `010_admin_profil.sql` | Peran admin, buku besar `komisi_ledger`, RPC `simpan_profil` dan `admin_komisi` |
 
 ## Aturan yang ditegakkan database, bukan hanya tampilan
 
@@ -68,9 +69,9 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 
 ## Cara menguji berkas ini tanpa Supabase
 
-Berkas 001–004, 008, dan 009 sudah dijalankan pada Postgres sungguhan
+Berkas 001–004, 008, 009, dan 010 sudah dijalankan pada Postgres sungguhan
 (PGlite/WASM) lewat `tools/smoke/uji-sql.cjs` di ruang kerja. Hasil terakhir:
-enam berkas lolos, 23 policy, 16 fungsi, profil pengguna baru dibuat
+tujuh berkas lolos, 24 policy, 19 fungsi, profil pengguna baru dibuat
 otomatis, dan aturan bisnis di atas terbukti menolak input yang salah.
 
 `005_storage.sql` tidak ikut uji itu karena memakai skema `storage` milik

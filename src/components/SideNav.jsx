@@ -5,6 +5,7 @@ import {
   Megaphone,
   Package,
   Plus,
+  ShieldCheck,
   Star,
   User,
 } from 'lucide-react'
@@ -28,6 +29,10 @@ export default function SideNav() {
   const { pathname } = useLocation()
   const { currentUser } = useApp()
   const firstName = currentUser.nama.split(' ')[0]
+  const menus =
+    currentUser?.peran === 'admin'
+      ? [...MENUS, { to: '/admin', label: 'Admin', icon: ShieldCheck }]
+      : MENUS
 
   const isActive = (to) =>
     to === '/' ? pathname === '/' : pathname.startsWith(to)
@@ -41,7 +46,7 @@ export default function SideNav() {
       <p className="mt-3 text-body text-text-muted">Halo, {firstName}</p>
 
       <nav className="mt-7 flex flex-col gap-1">
-        {MENUS.map((menu) => {
+        {menus.map((menu) => {
           const Icon = menu.icon
           const active = isActive(menu.to)
           return (

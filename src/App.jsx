@@ -9,6 +9,8 @@ import Wanted from './pages/Wanted.jsx'
 import Books from './pages/Books.jsx'
 import Orders from './pages/Orders.jsx'
 import Profile from './pages/Profile.jsx'
+import EditProfil from './pages/EditProfil.jsx'
+import Admin from './pages/Admin.jsx'
 import Kindness from './pages/Kindness.jsx'
 import Legal from './pages/Legal.jsx'
 import Favorites from './pages/Favorites.jsx'
@@ -57,6 +59,8 @@ export default function App() {
           <Route path="/buku" element={<Books />} />
           <Route path="/pesanan" element={<Orders />} />
           <Route path="/profil" element={<Profile />} />
+          <Route path="/profil/edit" element={<EditProfil />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/kebaikan" element={<Kindness />} />
           <Route path="/privasi" element={<Legal kind="privasi" />} />
           <Route path="/ketentuan" element={<Legal kind="ketentuan" />} />
