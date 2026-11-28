@@ -130,6 +130,7 @@ export default function SideNav() {
         className="mt-auto flex items-center gap-3 rounded-control bg-white/50 p-3 transition-colors duration-150 hover:bg-white/80"
       >
         <SmartImage
+          src={currentUser.fotoUrl}
           avatar={currentUser.avatar}
           alt={currentUser.nama}
           className="h-10 w-10 shrink-0 rounded-chip ring-2 ring-lime"

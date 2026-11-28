@@ -37,6 +37,7 @@ export default function ChatSheet({ open, thread, onClose }) {
     <Sheet open={open} title={`Chat dengan ${seller.nama}`} onClose={onClose}>
       <div className="flex items-center gap-2 rounded-photo bg-lime-tint px-3 py-2">
         <SmartImage
+          src={seller.fotoUrl}
           avatar={seller.avatar}
           alt={seller.nama}
           className="h-8 w-8 rounded-chip"

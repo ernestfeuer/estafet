@@ -259,6 +259,7 @@ export default function ItemDetail() {
           <section className="card mt-4 p-4">
             <div className="flex items-center gap-3">
               <SmartImage
+                src={seller.fotoUrl}
                 avatar={seller.avatar}
                 alt={seller.nama}
                 className="h-12 w-12 rounded-chip ring-2 ring-lime"

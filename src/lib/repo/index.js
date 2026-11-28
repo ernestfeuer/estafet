@@ -73,7 +73,7 @@ const memori = {
   async sesi() {
     return null
   },
-  async simpanProfil({ userId, nama, jurusan, angkatan, kampus, avatar }) {
+  async simpanProfil({ userId, nama, jurusan, angkatan, kampus, avatar, fotoUrl }) {
     if (!userId) {
       return { ok: false, pesan: 'Kamu harus masuk untuk mengubah profil' }
     }
@@ -85,9 +85,23 @@ const memori = {
         angkatan,
         kampus,
         avatar,
+        fotoUrl: fotoUrl ?? null,
         peran: 'mahasiswa',
       },
     })
+  },
+  // Mode memori: foto hanya disimpan sebagai URL lokal di browser.
+  async unggahFotoProfil({ userId, file }) {
+    const BATAS = 2 * 1024 * 1024 // 2 MB
+    const TIPE = ['image/jpeg', 'image/png', 'image/webp']
+    if (!file) return { ok: false, pesan: 'Belum ada berkas yang dipilih' }
+    if (file.size > BATAS) {
+      return { ok: false, pesan: 'Ukuran foto maksimal 2 MB' }
+    }
+    if (!TIPE.includes(file.type)) {
+      return { ok: false, pesan: 'Foto harus berformat JPG, PNG, atau WebP' }
+    }
+    return berhasil({ url: URL.createObjectURL(file) })
   },
   async adminKomisi() {
     return { ok: false, pesan: 'Halaman admin hanya tersedia dalam mode Supabase' }
@@ -126,6 +140,10 @@ const memori = {
   },
   async tandaiDibaca() {
     return berhasil(true)
+  },
+  // Mode memori tidak punya server: tidak ada pesan masuk untuk dilangganan.
+  langgananPesan() {
+    return () => {}
   },
   async favorit() {
     return berhasil(true)

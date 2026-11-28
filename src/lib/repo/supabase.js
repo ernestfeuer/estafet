@@ -70,6 +70,7 @@ function petaProfil(row) {
     id: row.id,
     nama: row.nama,
     avatar: row.avatar || 'gunung',
+    fotoUrl: row.foto_url || null,
     jurusan: row.jurusan,
     angkatan: row.angkatan,
     kampus: row.kampus,
@@ -299,7 +300,7 @@ export const repoSupabase = {
     if (error) throw new Error(error.message)
   },
 
-  async simpanProfil({ nama, jurusan, angkatan, kampus, avatar }) {
+  async simpanProfil({ nama, jurusan, angkatan, kampus, avatar, fotoUrl }) {
     try {
       const row = periksa(
         await supabase.rpc('simpan_profil', {
@@ -308,11 +309,38 @@ export const repoSupabase = {
           p_angkatan: angkatan,
           p_kampus: kampus,
           p_avatar: avatar,
+          p_foto_url: fotoUrl ?? null,
         })
       )
       return berhasil({ profil: petaProfil(row) })
     } catch (error) {
       return gagal('GAGAL_SIMPAN_PROFIL', error.message)
+    }
+  },
+
+  // Unggah foto profil ke bucket avatars. Validasi ukuran dan tipe di sisi
+  // klien; policy storage menjamin pengguna hanya menulis di foldernya.
+  async unggahFotoProfil({ userId, file }) {
+    const BATAS = 2 * 1024 * 1024 // 2 MB
+    const TIPE = ['image/jpeg', 'image/png', 'image/webp']
+    if (!file) return gagal('GAGAL_FOTO', 'Belum ada berkas yang dipilih')
+    if (file.size > BATAS) {
+      return gagal('GAGAL_FOTO', 'Ukuran foto maksimal 2 MB')
+    }
+    if (!TIPE.includes(file.type)) {
+      return gagal('GAGAL_FOTO', 'Foto harus berformat JPG, PNG, atau WebP')
+    }
+    try {
+      const ekstensi = (file.name.split('.').pop() || 'jpg').toLowerCase()
+      const jalur = `${userId}/${Date.now()}.${ekstensi}`
+      const unggah = await supabase.storage
+        .from('avatars')
+        .upload(jalur, file, { cacheControl: '3600', upsert: false })
+      periksa(unggah)
+      const { data } = supabase.storage.from('avatars').getPublicUrl(jalur)
+      return berhasil({ url: data.publicUrl })
+    } catch (error) {
+      return gagal('GAGAL_FOTO', error.message)
     }
   },
 
@@ -450,6 +478,23 @@ export const repoSupabase = {
       return berhasil(true)
     } catch (error) {
       return gagal('GAGAL_BACA', error.message)
+    }
+  },
+
+  // Langganan pesan baru lewat Supabase Realtime. RLS tetap berlaku:
+  // pengguna hanya menerima pesan pada thread tempat ia berpartisipasi.
+  // Kembalikan fungsi berhenti untuk dipakai pada cleanup useEffect.
+  langgananPesan(tangkap) {
+    const saluran = supabase
+      .channel('pesan-masuk')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        (payload) => tangkap(petaPesan(payload.new))
+      )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(saluran)
     }
   },
 

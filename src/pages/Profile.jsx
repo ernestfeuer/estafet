@@ -38,6 +38,7 @@ export default function Profile() {
             <div className="flex items-center gap-3">
               <div className="relative shrink-0">
                 <SmartImage
+                  src={currentUser.fotoUrl}
                   avatar={currentUser.avatar}
                   alt={currentUser.nama}
                   className="h-20 w-20 rounded-chip ring-2 ring-lime"

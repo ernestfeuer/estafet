@@ -30,41 +30,43 @@ export default function SmartImage({
   const [failed, setFailed] = useState(false)
   const initials = initialsOf(alt)
 
+  // Foto unggahan utama; ilustrasi avatar hanya cadangan.
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={`bg-lime-tint object-cover ${className}`}
+      />
+    )
+  }
+
   if (avatar) {
     return <AvatarArt scene={avatar} label={alt} className={className} />
   }
 
-  if (!src || failed) {
-    if (initials) {
-      return (
-        <div
-          className={`flex items-center justify-center bg-lime-tint font-bold text-forest ${className}`}
-          role="img"
-          aria-label={alt}
-        >
-          <span className={textClass}>{initials}</span>
-        </div>
-      )
-    }
-
+  // Tanpa foto atau foto gagal dimuat: inisial nama, lalu ikon gambar.
+  if (initials) {
     return (
       <div
-        className={`flex items-center justify-center bg-lime-tint ${className}`}
+        className={`flex items-center justify-center bg-lime-tint font-bold text-forest ${className}`}
         role="img"
         aria-label={alt}
       >
-        <ImageIcon size={iconSize} className="text-forest" strokeWidth={2} />
+        <span className={textClass}>{initials}</span>
       </div>
     )
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={`bg-lime-tint object-cover ${className}`}
-    />
+    <div
+      className={`flex items-center justify-center bg-lime-tint ${className}`}
+      role="img"
+      aria-label={alt}
+    >
+      <ImageIcon size={iconSize} className="text-forest" strokeWidth={2} />
+    </div>
   )
 }

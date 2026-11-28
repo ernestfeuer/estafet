@@ -146,6 +146,18 @@ export function AppProvider({ children }) {
     return () => data.subscription.unsubscribe()
   }, [muatData])
 
+  // Chat realtime: pesan baru dari lawan bicara masuk tanpa refresh.
+  // Dedupe lewat id karena pesan sendiri sudah masuk saat dikirim.
+  useEffect(() => {
+    if (namaSumber !== 'supabase') return
+    const berhenti = repo.langgananPesan((pesan) => {
+      setMessages((prev) =>
+        prev.some((m) => m.id === pesan.id) ? prev : [...prev, pesan]
+      )
+    })
+    return berhenti
+  }, [namaSumber])
+
   // Pemeriksaan penahanan 24 jam. Dijalankan tiap menit supaya barang
   // otomatis kembali "tersedia" kalau transaksi tidak dilanjutkan.
   useEffect(() => {
@@ -256,6 +268,21 @@ export function AppProvider({ children }) {
     [authUser, currentUser, showToast]
   )
 
+  const unggahFotoProfil = useCallback(
+    async (file) => {
+      const hasil = await repo.unggahFotoProfil({
+        userId: authUser?.id || currentUser.id,
+        file,
+      })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      return hasil.data.url
+    },
+    [authUser, currentUser, showToast]
+  )
+
   const adminKomisi = useCallback(async () => {
     const hasil = await repo.adminKomisi()
     if (!hasil.ok) {
@@ -264,6 +291,21 @@ export function AppProvider({ children }) {
     }
     return hasil.data
   }, [showToast])
+
+  // Jumlah chat belum dibaca pada thread tempat pengguna berpartisipasi.
+  // Dipakai badge lonceng notifikasi di TopBar.
+  const jumlahBelumDibaca = useMemo(() => {
+    if (!authUser) return 0
+    const threadKu = new Set(
+      threads
+        .filter((t) => t.buyerId === authUser.id || t.sellerId === authUser.id)
+        .map((t) => t.id)
+    )
+    return messages.filter(
+      (m) =>
+        threadKu.has(m.threadId) && !m.dibaca && m.senderId !== authUser.id
+    ).length
+  }, [authUser, threads, messages])
 
   const getUser = useCallback(
     (id) => users.find((u) => u.id === id) || null,
@@ -634,6 +676,8 @@ export function AppProvider({ children }) {
       mintaLogin,
       butuhAuth,
       simpanProfil,
+      jumlahBelumDibaca,
+      unggahFotoProfil,
       adminKomisi,
       getUser,
       getItem,
@@ -676,6 +720,8 @@ export function AppProvider({ children }) {
       mintaLogin,
       butuhAuth,
       simpanProfil,
+      jumlahBelumDibaca,
+      unggahFotoProfil,
       adminKomisi,
       getUser,
       getItem,

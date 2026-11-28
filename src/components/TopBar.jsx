@@ -5,7 +5,7 @@ import SmartImage from './SmartImage.jsx'
 import LogoHorizontal from './LogoHorizontal.jsx'
 
 export default function TopBar() {
-  const { currentUser, showToast } = useApp()
+  const { currentUser, jumlahBelumDibaca } = useApp()
   const navigate = useNavigate()
   const firstName = currentUser.nama.split(' ')[0]
 
@@ -27,13 +27,23 @@ export default function TopBar() {
       </div>
 
       <div className="flex items-center gap-2">
+        {/* Lonceng: jumlah chat belum dibaca; klik menuju daftar chat */}
         <button
           type="button"
-          onClick={() => showToast('Belum ada notifikasi baru')}
-          aria-label="Notifikasi"
-          className="flex h-11 w-11 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          onClick={() => navigate('/pesanan')}
+          aria-label={
+            jumlahBelumDibaca > 0
+              ? `${jumlahBelumDibaca} chat belum dibaca`
+              : 'Notifikasi'
+          }
+          className="relative flex h-11 w-11 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
         >
           <Bell size={20} strokeWidth={2} />
+          {jumlahBelumDibaca > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-badge bg-danger px-1 text-caption font-bold text-white">
+              {jumlahBelumDibaca > 9 ? '9+' : jumlahBelumDibaca}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -42,6 +52,7 @@ export default function TopBar() {
           className="h-11 w-11"
         >
           <SmartImage
+            src={currentUser.fotoUrl}
             avatar={currentUser.avatar}
             alt={currentUser.nama}
             className="h-11 w-11 rounded-chip ring-2 ring-lime"
