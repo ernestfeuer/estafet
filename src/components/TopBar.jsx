@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 import SmartImage from './SmartImage.jsx'
-import Logo from './Logo.jsx'
+import LogoHorizontal from './LogoHorizontal.jsx'
 
 export default function TopBar() {
   const { currentUser, showToast } = useApp()
@@ -18,7 +18,7 @@ export default function TopBar() {
           aria-label="Estafet, ke beranda"
           className="inline-flex py-2 lg:hidden"
         >
-          <Logo size={28} withText />
+          <LogoHorizontal height={30} />
         </Link>
         {/* Sapaan hanya di ponsel — di desktop sudah ada di rel samping */}
         <p className="mt-1 truncate text-caption text-text-muted lg:hidden">

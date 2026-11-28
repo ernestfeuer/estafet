@@ -11,7 +11,7 @@ import {
   Star,
   User,
 } from 'lucide-react'
-import Logo from './Logo.jsx'
+import LogoHorizontal from './LogoHorizontal.jsx'
 import SmartImage from './SmartImage.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { formatRating } from '../utils/format.js'
@@ -71,7 +71,7 @@ export default function SideNav() {
   return (
     <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[260px] flex-col bg-frame px-4 py-6 lg:flex">
       <Link to="/" aria-label="Estafet, ke beranda" className="inline-flex w-fit px-1.5 py-1">
-        <Logo size={34} withText textClass="text-[24px]" />
+        <LogoHorizontal height={38} />
       </Link>
 
       <p className="mt-1 px-1.5 text-body text-text-muted">Halo, {firstName}</p>
