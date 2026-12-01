@@ -128,11 +128,10 @@ record DNS.
    ubah redirect di Vercel dan sesuaikan Site URL Supabase.
 9. Setelah hijau/aktif, kembali ke Langkah 3 dan ganti **Site URL** Supabase.
 
-Catatan DNS: saat pengecekan, record `A @ 216.198.79.1` hanya muncul di `ns4`
+Catatan DNS: saat pengecekan awal, record `A @ 216.198.79.1` hanya muncul di `ns4`
 (`103.229.72.219`), sedangkan `ns3` (`103.25.222.114`) sempat mengembalikan
-`ENODATA`. Situs tetap dapat diakses lewat resolver yang memakai `ns4`, tetapi
-mintalah DomainMurah melakukan resync zona atau hapus lalu tambah ulang record A
-agar kedua nameserver konsisten.
+`ENODATA`. Setelah propagasi, kedua nameserver sudah konsisten mengembalikan
+`216.198.79.1` untuk apex dan `www`.
 
 Jika Vercel meminta verifikasi kepemilikan, tambahkan record `TXT` bernama `_vercel`
 dengan nilai yang ditampilkan Vercel. Record ini tidak menggangu situs.
