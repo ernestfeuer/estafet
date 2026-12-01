@@ -2,20 +2,26 @@
 
 > Barang tidak dibuang, tapi diestafetkan.
 
-Prototype web jual-beli barang kos dan buku bekas antar mahasiswa satu kampus. Dibuat untuk tugas kuliah dan uji pengguna. Semua data dummy, tanpa server.
+Aplikasi web jual-beli barang kos dan buku bekas antar mahasiswa satu kampus. Dibuat untuk tugas kuliah dan uji pengguna.
 
-**Link publik:** https://f6d92efcf6954fa6a941a9c6fa4c4680.sg2.agentos-app.run
+Backend memakai **Supabase** (database, Auth, Storage, Realtime). Frontend React + Vite dapat dijalankan lokal, dideploy ke WorkBuddy sebagai HTTP service, atau ke Vercel dengan domain sendiri.
 
 ## Cara menjalankan
 
 ```bash
 npm install
+cp .env.example .env.local   # isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY
 npm run dev      # buka http://localhost:5173
-npm run build    # build produksi (cek error)
-npm run preview  # cek hasil build
+npm run build:web   # build statis untuk Vercel
+npm run build       # build + server.cjs (untuk deploy HTTP service di WorkBuddy)
+npm run preview     # cek hasil build
 ```
 
-Butuh Node 18+ dan npm. Prototype ini hanya memakai data dummy lokal, jadi tidak perlu backend, login, atau kunci API.
+Butuh Node 18+ dan npm. Tanpa `.env.local`, aplikasi jatuh ke mode memori dengan data
+contoh; dengan `VITE_DATA_SOURCE=supabase`, data dibaca dari Supabase.
+
+Untuk deploy ke Vercel (termasuk pemasangan domain `estafetspace.web.id`), lihat
+`docs/deploy-vercel.md`.
 
 ## Tumpukan teknologi
 
@@ -23,7 +29,8 @@ Butuh Node 18+ dan npm. Prototype ini hanya memakai data dummy lokal, jadi tidak
 - **Tailwind CSS v3** — sistem desain dan tata letak
 - **react-router-dom v6** — navigasi antar halaman
 - **lucide-react** — ikon (Lucide, 20 px, garis 2 px)
-- **React Context** — state global (`items`, `requests`, `transactions`, `reviews`, `favorites`, `toast`). Tidak ada localStorage dan tidak ada backend.
+- **React Context** — state global (`items`, `requests`, `transactions`, `reviews`, `favorites`, `toast`, notifikasi) dengan adaptor repo `src/lib/repo/` (Supabase atau memori).
+- **Supabase** — Postgres + RLS, Auth (email/password & Google), Storage (`avatars`, `ktm`, `item-photos`), Realtime (chat & notifikasi). Skema ada di `supabase/`.
 
 ## Struktur folder
 
