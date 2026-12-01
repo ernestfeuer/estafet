@@ -5,9 +5,10 @@ sebagai backend. URL aplikasi hasil deploy sebelumnya di WorkBuddy tetap bisa di
 sampai domain baru diuji.
 
 **Status (1 Des 2026):** kode sudah di-push ke
-`https://github.com/ernestfeuer/estafet` branch `master` (commit `d8b2c82`).
-Repo masih kosong saat push pertama, jadi tidak ada konflik. Langkah berikutnya adalah
-impor repo di Vercel.
+`https://github.com/ernestfeuer/estafet` branch `master`. Deployment Vercel aktif di
+`https://estafet-sigma.vercel.app` dan domain `https://www.estafetspace.web.id`
+sudah melayani aplikasi (apex redirect 308 ke `www`). Tinggal update Supabase Auth
+URL Configuration dan uji login/OAuth di domain baru.
 
 ## Ringkasan arsitektur
 
@@ -71,7 +72,7 @@ Buka:
 Tambahkan ke **Redirect URLs**:
 
 ```
-https://<project>.vercel.app/**
+https://estafet-sigma.vercel.app/**
 https://estafetspace.web.id/**
 https://www.estafetspace.web.id/**
 ```
@@ -84,8 +85,10 @@ http://localhost:5173/**
 http://localhost:5199/**
 ```
 
-**Site URL** baru diganti setelah domain utama benar-benar aktif. Google Cloud Console
-tidak perlu diubah karena callback OAuth tetap
+**Site URL** diisi `https://www.estafetspace.web.id` karena Vercel saat ini
+menjadikan `www` sebagai domain Production, sementara apex `estafetspace.web.id`
+di-redirect 308 ke `www`. Kalau nanti canonical diubah ke apex, Site URL ikut diubah.
+Google Cloud Console tidak perlu diubah karena callback OAuth tetap
 `https://meclfdfplixsosvosqks.supabase.co/auth/v1/callback`.
 
 ## Langkah 4 — Pasang domain sendiri
@@ -120,9 +123,16 @@ record DNS.
    Jangan hapus record `MX` atau `TXT` yang dipakai email/verifikasi.
 7. Tunggu propagasi (biasanya 5–30 menit, kadang sampai 1 jam). Cek status di Vercel
    sampai **Valid Configuration** dan sertifikat SSL terbit.
-8. Jadikan `estafetspace.web.id` sebagai **Primary Domain**, dan atur
-   `www.estafetspace.web.id` untuk **Redirect** ke domain utama.
+8. Di Vercel, `www.estafetspace.web.id` sudah menjadi domain **Production**, dan
+   `estafetspace.web.id` di-redirect 308 ke `www`. Kalau ingin apex menjadi utama,
+   ubah redirect di Vercel dan sesuaikan Site URL Supabase.
 9. Setelah hijau/aktif, kembali ke Langkah 3 dan ganti **Site URL** Supabase.
+
+Catatan DNS: saat pengecekan, record `A @ 216.198.79.1` hanya muncul di `ns4`
+(`103.229.72.219`), sedangkan `ns3` (`103.25.222.114`) sempat mengembalikan
+`ENODATA`. Situs tetap dapat diakses lewat resolver yang memakai `ns4`, tetapi
+mintalah DomainMurah melakukan resync zona atau hapus lalu tambah ulang record A
+agar kedua nameserver konsisten.
 
 Jika Vercel meminta verifikasi kepemilikan, tambahkan record `TXT` bernama `_vercel`
 dengan nilai yang ditampilkan Vercel. Record ini tidak menggangu situs.
