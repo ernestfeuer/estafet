@@ -92,24 +92,40 @@ tidak perlu diubah karena callback OAuth tetap
 
 Domain `estafetspace.web.id` saat ini memakai nameserver registrar
 **DomainMurah** (`ns3.domainmurah.net`, `ns4.domainmurah.net`) dan belum punya record A.
+Karena DNS-nya sudah dikelola DomainMurah, **jangan mengubah nameserver**; cukup tambah
+record DNS.
 
-1. Di Vercel: **Project → Settings → Domains → Add**, masukkan `estafetspace.web.id`.
+1. Pastikan deployment production di Vercel sudah **Ready**.
+2. Di Vercel: **Project → Settings → Domains → Add**, masukkan `estafetspace.web.id`.
    Vercel akan menawarkan sekaligus `www.estafetspace.web.id`; tambahkan keduanya.
-2. Buka halaman **DNS Records** untuk domain tersebut di Vercel, lalu salin nilai yang
+3. Buka halaman **DNS Records** untuk domain tersebut di Vercel, lalu salin nilai yang
    ditampilkan. Bentuknya:
-   - apex `estafetspace.web.id`: record **A** ke IP yang ditampilkan Vercel,
-   - `www`: record **CNAME** ke hostname unik project, misalnya
-     `xxxxxxxx.vercel-dns-017.com`.
 
-   Jangan menyalin IP/CNAME dari proyek lain. Nilainya bisa berbeda per project dan
-   berubah dari waktu ke waktu.
-3. Di DomainMurah → **DNS Management** untuk `estafetspace.web.id`, tambahkan record
-   yang sama. Hapus record A/AAAA lama yang menunjuk ke hosting lain bila ada.
-4. Tunggu propagasi (biasanya 5–30 menit). Cek status di Vercel sampai **Valid
-   Configuration** dan sertifikat SSL terbit.
-5. Jadikan `estafetspace.web.id` sebagai **Primary Domain**, dan atur
+   | Type | Name | Value | TTL |
+   | --- | --- | --- | --- |
+   | `A` | `@` | IP yang ditampilkan Vercel | 3600 |
+   | `CNAME` | `www` | hostname unik project, mis. `xxxxxxxx.vercel-dns-017.com` | 3600 |
+
+   Jangan menyalin IP/CNAME dari proyek lain atau tutorial lama. Nilainya bisa berbeda
+   per project dan berubah dari waktu ke waktu.
+
+4. Login ke **DomainMurah → Domain Saya → estafetspace.web.id → DNS Management**
+   (bisa juga berlabel **Kelola DNS** atau **DNS Zone Editor**).
+5. Tambahkan dua record dari tabel di atas:
+   - Name `@` (atau kosong) untuk apex,
+   - Name `www` untuk subdomain.
+6. Hapus record lama yang bentrok:
+   - `A`/`AAAA` untuk `@` yang menunjuk hosting/parkir lain,
+   - `CNAME` untuk `www` yang menunjuk host lain.
+   Jangan hapus record `MX` atau `TXT` yang dipakai email/verifikasi.
+7. Tunggu propagasi (biasanya 5–30 menit, kadang sampai 1 jam). Cek status di Vercel
+   sampai **Valid Configuration** dan sertifikat SSL terbit.
+8. Jadikan `estafetspace.web.id` sebagai **Primary Domain**, dan atur
    `www.estafetspace.web.id` untuk **Redirect** ke domain utama.
-6. Setelah hijau/aktif, kembali ke Langkah 3 dan ganti **Site URL** Supabase.
+9. Setelah hijau/aktif, kembali ke Langkah 3 dan ganti **Site URL** Supabase.
+
+Jika Vercel meminta verifikasi kepemilikan, tambahkan record `TXT` bernama `_vercel`
+dengan nilai yang ditampilkan Vercel. Record ini tidak menggangu situs.
 
 ## Langkah 5 — Uji setelah live
 
