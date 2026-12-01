@@ -1,5 +1,6 @@
-// Pembayaran QR di Estafet adalah simulasi. Tidak ada dana yang berpindah
-// dan QR ini bukan QRIS resmi.
+// Pembayaran QRIS di Estafet adalah simulasi. Gambar QRIS contoh ditampilkan
+// di aplikasi, tetapi tidak ada payment gateway: dana tidak berpindah lewat
+// Estafet dan status bayar dicatat manual oleh pembeli lalu penjual.
 
 export const KOMISI_SIMULASI = 0.05
 
@@ -19,9 +20,4 @@ export function labelBayar(transaksi) {
 
 export function terimaPenjual(harga) {
   return Math.round(Number(harga || 0) * (1 - KOMISI_SIMULASI))
-}
-
-export function teksQr(transaksi, item, harga) {
-  const nama = String(item?.nama || 'Barang').replace(/[|]/g, ' ')
-  return ['ESTAFET-DEMO', transaksi?.id || '-', nama, String(harga || 0), 'QR-SIMULASI'].join('|')
 }

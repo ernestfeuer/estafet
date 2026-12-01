@@ -12,6 +12,7 @@ import {
   Utensils,
 } from 'lucide-react'
 import Page from '../components/Page.jsx'
+import BannerCarousel from '../components/BannerCarousel.jsx'
 import TopBar from '../components/TopBar.jsx'
 import ItemCard from '../components/ItemCard.jsx'
 import FilterSheet from '../components/FilterSheet.jsx'
@@ -27,23 +28,6 @@ const CATEGORY_ICONS = {
   Dapur: Utensils,
   Buku: BookOpen,
   Lainnya: Shapes,
-}
-
-function BannerArt() {
-  return (
-    <svg
-      viewBox="0 0 80 80"
-      className="h-20 w-20 shrink-0 lg:h-28 lg:w-28"
-      aria-hidden="true"
-    >
-      <path d="M30 20 L52 10 L74 20 L52 30 Z" fill="#14301A" />
-      <rect x="44" y="22" width="16" height="10" rx="4" fill="#14301A" />
-      <path d="M70 22 V36" stroke="#14301A" strokeWidth="3" strokeLinecap="round" />
-      <rect x="14" y="46" width="40" height="10" rx="4" fill="#14301A" />
-      <rect x="18" y="54" width="32" height="20" rx="5" fill="#FFFFFF" />
-      <path d="M18 62 H50" stroke="#A4CF3A" strokeWidth="3" />
-    </svg>
-  )
 }
 
 export default function Home() {
@@ -93,26 +77,7 @@ export default function Home() {
     <Page>
       <TopBar />
 
-      <section className="relative mt-4 overflow-hidden rounded-banner bg-lime p-4 lg:mt-6 lg:p-8">
-        <span className="absolute -right-8 -top-10 h-28 w-28 rounded-chip bg-white/30 lg:-right-10 lg:-top-16 lg:h-48 lg:w-48" />
-        <span className="absolute -bottom-12 right-8 h-24 w-24 rounded-chip bg-white/20 lg:-bottom-20 lg:right-24 lg:h-40 lg:w-40" />
-
-        <div className="relative flex items-start gap-2 lg:items-center lg:gap-10">
-          <div className="min-w-0 flex-1">
-            <p className="inline-flex rounded-chip bg-forest px-2.5 py-1 text-caption font-bold text-white">
-              Musim wisuda
-            </p>
-            <h1 className="mt-2 text-section leading-snug text-forest lg:mt-3 lg:max-w-[640px] lg:text-title">
-              23 hari lagi menuju masa wisuda!
-            </h1>
-            <p className="mt-1 text-body text-forest lg:mt-2 lg:max-w-[560px]">
-              Waktunya oper barang lamamu ke adik tingkat. Berbagi manfaat, kurangi beban
-              pindahan.
-            </p>
-          </div>
-          <BannerArt />
-        </div>
-      </section>
+      <BannerCarousel />
 
       <div className="mt-4 flex h-[52px] items-center rounded-chip bg-surface shadow-float lg:mt-6 lg:h-14 lg:max-w-[680px]">
         <Search size={20} strokeWidth={2} className="ml-4 shrink-0 text-text-muted" />

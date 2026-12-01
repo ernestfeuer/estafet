@@ -76,6 +76,10 @@ function petaProfil(row) {
     kampus: row.kampus,
     peran: row.peran || 'mahasiswa',
     terverifikasi: row.terverifikasi,
+    statusVerifikasi: row.status_verifikasi || 'belum',
+    fakultas: row.fakultas || null,
+    profilLengkap: row.profil_lengkap ?? false,
+    aktif: row.aktif ?? true,
     rating: Number(row.rating_rata),
     jumlahTerjual: row.jumlah_terjual,
   }
@@ -122,6 +126,18 @@ function petaPesan(row) {
     dibaca: row.dibaca,
     waktu: jam(row.dibuat_pada),
     createdAt: ms(row.dibuat_pada),
+  }
+}
+
+function petaNotifikasi(row) {
+  return {
+    id: row.id,
+    jenis: row.jenis,
+    judul: row.judul,
+    isi: row.isi,
+    tautan: row.tautan,
+    dibaca: row.dibaca,
+    waktu: ms(row.waktu || row.dibuat_pada),
   }
 }
 
@@ -191,10 +207,11 @@ async function muatSemua() {
       messages: [],
       favorites: [],
       reviews: [],
+      notifikasi: [],
     }
   }
 
-  const [items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews] =
+  const [items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews, notifikasi] =
     await Promise.all([
       supabase.from('items').select('*').order('dibuat_pada', { ascending: false }),
       supabase.from('item_photos').select('*'),
@@ -206,10 +223,11 @@ async function muatSemua() {
       supabase.from('favorites').select('item_id'),
       supabase.from('requests').select('*').order('dibuat_pada', { ascending: false }),
       supabase.from('reviews').select('*').order('dibuat_pada', { ascending: false }),
+      supabase.rpc('notifikasi_saya'),
     ])
 
   for (const hasil of [
-    items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews,
+    items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews, notifikasi,
   ]) {
     if (hasil.error) throw new Error(hasil.error.message)
   }
@@ -230,6 +248,7 @@ async function muatSemua() {
     favorites: (favorites.data || []).map((row) => row.item_id),
     requests: (requests.data || []).map(petaPermintaan),
     reviews: (reviews.data || []).map(petaUlasan),
+    notifikasi: (notifikasi.data || []).map(petaNotifikasi),
   }
 }
 
@@ -261,7 +280,20 @@ export const repoSupabase = {
 
   async masuk({ email, password }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) return gagal('LOGIN_GAGAL', error.message)
+    if (error) {
+      // Pesan bawaan Supabase membingungkan pengguna baru. Bedakan dua
+      // penyebab yang paling sering: email belum dikonfirmasi vs salah isian.
+      if (/email not confirmed/i.test(error.message)) {
+        return gagal(
+          'LOGIN_GAGAL',
+          'Email belum dikonfirmasi. Buka tautan verifikasi di emailmu (cek juga folder spam).'
+        )
+      }
+      if (/invalid login credentials/i.test(error.message)) {
+        return gagal('LOGIN_GAGAL', 'Email atau kata sandi salah.')
+      }
+      return gagal('LOGIN_GAGAL', error.message)
+    }
     return berhasil(data.user)
   },
 
@@ -283,7 +315,12 @@ export const repoSupabase = {
   },
 
   async masukGoogle() {
-    const redirectTo = `${window.location.origin}/auth/callback`
+    // Link publik WorkBuddy memakai ?sharecode=... untuk membuka aplikasi.
+    // Bawa nilai itu ke callback supaya halaman balikan tidak kena gerbang 403.
+    const callback = new URL('/auth/callback', window.location.origin)
+    const sharecode = new URLSearchParams(window.location.search).get('sharecode')
+    if (sharecode) callback.searchParams.set('sharecode', sharecode)
+    const redirectTo = callback.toString()
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -298,6 +335,12 @@ export const repoSupabase = {
   async keluar() {
     const { error } = await supabase.auth.signOut()
     if (error) throw new Error(error.message)
+  },
+
+  async kirimUlangKonfirmasi({ email }) {
+    const { error } = await supabase.auth.resend({ type: 'signup', email })
+    if (error) return gagal('GAGAL_KIRIM_ULANG', error.message)
+    return berhasil(true)
   },
 
   async simpanProfil({ nama, jurusan, angkatan, kampus, avatar, fotoUrl }) {
@@ -349,6 +392,277 @@ export const repoSupabase = {
       return berhasil(periksa(await supabase.rpc('admin_komisi')))
     } catch (error) {
       return gagal('GAGAL_ADMIN_KOMISI', error.message)
+    }
+  },
+
+  // Klaim kampus: NIM dan KTM tidak pernah dikirim lewat tabel profiles.
+  async infoVerifikasi() {
+    try {
+      return berhasil(periksa(await supabase.rpc('info_verifikasi')))
+    } catch (error) {
+      return gagal('GAGAL_INFO_VERIFIKASI', error.message)
+    }
+  },
+
+  async unggahKtm({ userId, file }) {
+    const BATAS = 2 * 1024 * 1024
+    const TIPE = ['image/jpeg', 'image/png', 'image/webp']
+    if (!file) return gagal('GAGAL_KTM', 'Belum ada berkas KTM yang dipilih')
+    if (file.size > BATAS) return gagal('GAGAL_KTM', 'Ukuran KTM maksimal 2 MB')
+    if (!TIPE.includes(file.type)) {
+      return gagal('GAGAL_KTM', 'KTM harus berformat JPG, PNG, atau WebP')
+    }
+    try {
+      const ekstensi = (file.name.split('.').pop() || 'jpg').toLowerCase()
+      const jalur = `${userId}/ktm-${Date.now()}.${ekstensi}`
+      periksa(
+        await supabase.storage
+          .from('ktm')
+          .upload(jalur, file, { cacheControl: '3600', upsert: false })
+      )
+      return berhasil({ path: jalur })
+    } catch (error) {
+      return gagal('GAGAL_KTM', error.message)
+    }
+  },
+
+  async ajukanVerifikasi({ nim, ktmPath, fakultas, jurusan, angkatan, kampus }) {
+    try {
+      const row = periksa(
+        await supabase.rpc('ajukan_verifikasi', {
+          p_nim: nim,
+          p_ktm_path: ktmPath,
+          p_fakultas: fakultas ?? null,
+          p_jurusan: jurusan,
+          p_angkatan: angkatan,
+          p_kampus: kampus,
+        })
+      )
+      return berhasil({ profil: petaProfil(row) })
+    } catch (error) {
+      return gagal('GAGAL_VERIFIKASI', error.message)
+    }
+  },
+
+  async simpanDataKampus({ fakultas, jurusan, angkatan, kampus }) {
+    try {
+      const row = periksa(
+        await supabase.rpc('simpan_data_kampus', {
+          p_fakultas: fakultas ?? null,
+          p_jurusan: jurusan,
+          p_angkatan: angkatan,
+          p_kampus: kampus,
+        })
+      )
+      return berhasil({ profil: petaProfil(row) })
+    } catch (error) {
+      return gagal('GAGAL_SIMPAN_PROFIL', error.message)
+    }
+  },
+
+  async tandaiLengkap() {
+    try {
+      periksa(await supabase.rpc('tandai_profil_lengkap'))
+      return berhasil(true)
+    } catch (error) {
+      return gagal('GAGAL_SIMPAN_PROFIL', error.message)
+    }
+  },
+
+  async daftarVerifikasi() {
+    try {
+      return berhasil(periksa(await supabase.rpc('daftar_verifikasi')))
+    } catch (error) {
+      return gagal('GAGAL_ADMIN_VERIFIKASI', error.message)
+    }
+  },
+
+  async lihatKtm({ path }) {
+    try {
+      if (!path) return berhasil(null)
+      const { data, error } = await supabase.storage.from('ktm').createSignedUrl(path, 3600)
+      if (error) throw new Error(error.message)
+      return berhasil(data.signedUrl)
+    } catch (error) {
+      return gagal('GAGAL_BACA_KTM', error.message)
+    }
+  },
+
+  async tinjauVerifikasi({ userId, setuju, catatan }) {
+    try {
+      return berhasil(
+        periksa(
+          await supabase.rpc('tinjau_verifikasi', {
+            p_user: userId,
+            p_setuju: setuju,
+            p_catatan: catatan || null,
+          })
+        )
+      )
+    } catch (error) {
+      return gagal('GAGAL_TINJAU', error.message)
+    }
+  },
+
+  async laporkan({ itemId, alasan }) {
+    try {
+      return berhasil(
+        periksa(
+          await supabase.rpc('kirim_laporan', { p_item: itemId, p_alasan: alasan })
+        )
+      )
+    } catch (error) {
+      return gagal('GAGAL_LAPORAN', error.message)
+    }
+  },
+
+  async daftarLaporan() {
+    try {
+      return berhasil(periksa(await supabase.rpc('daftar_laporan')))
+    } catch (error) {
+      return gagal('GAGAL_ADMIN_LAPORAN', error.message)
+    }
+  },
+
+  async tinjauLaporan({ id, status, catatan }) {
+    try {
+      return berhasil(
+        periksa(
+          await supabase.rpc('tinjau_laporan', {
+            p_id: id,
+            p_status: status,
+            p_catatan: catatan || null,
+          })
+        )
+      )
+    } catch (error) {
+      return gagal('GAGAL_TINJAU_LAPORAN', error.message)
+    }
+  },
+
+  async daftarNotifikasi() {
+    try {
+      return berhasil(periksa(await supabase.rpc('notifikasi_saya')))
+    } catch (error) {
+      return gagal('GAGAL_NOTIFIKASI', error.message)
+    }
+  },
+
+  async tandaiNotifikasiDibaca({ id } = {}) {
+    try {
+      periksa(
+        await supabase.rpc('tandai_notifikasi_dibaca', { p_id: id || null })
+      )
+      return berhasil(true)
+    } catch (error) {
+      return gagal('GAGAL_NOTIFIKASI', error.message)
+    }
+  },
+
+  async tandaiKomisiCair({ id }) {
+    try {
+      return berhasil(periksa(await supabase.rpc('tandai_komisi_cair', { p_id: id })))
+    } catch (error) {
+      return gagal('GAGAL_CAIR_KOMISI', error.message)
+    }
+  },
+
+  async batalkanCairKomisi({ id }) {
+    try {
+      return berhasil(periksa(await supabase.rpc('batalkan_cair_komisi', { p_id: id })))
+    } catch (error) {
+      return gagal('GAGAL_BATALKAN_CAIR', error.message)
+    }
+  },
+
+  async daftarBarangReview() {
+    try {
+      return berhasil(periksa(await supabase.rpc('daftar_barang_review')))
+    } catch (error) {
+      return gagal('GAGAL_ADMIN_BARANG', error.message)
+    }
+  },
+
+  async putuskanBarang({ id, setuju, catatan }) {
+    try {
+      return berhasil(
+        periksa(
+          await supabase.rpc('putuskan_barang', {
+            p_item: id,
+            p_setuju: setuju,
+            p_catatan: catatan || null,
+          })
+        )
+      )
+    } catch (error) {
+      return gagal('GAGAL_PUTUSKAN_BARANG', error.message)
+    }
+  },
+
+  async bukaKasusLaporan({ id, catatan }) {
+    try {
+      return berhasil(
+        periksa(
+          await supabase.rpc('buka_kasus_laporan', {
+            p_id: id,
+            p_catatan: catatan || null,
+          })
+        )
+      )
+    } catch (error) {
+      return gagal('GAGAL_BUKA_KASUS', error.message)
+    }
+  },
+
+  async ubahAktifPengguna({ userId, aktif }) {
+    try {
+      return berhasil(
+        periksa(
+          await supabase.rpc('ubah_aktif_pengguna', {
+            p_user: userId,
+            p_aktif: aktif,
+          })
+        )
+      )
+    } catch (error) {
+      return gagal('GAGAL_UBAH_AKUN', error.message)
+    }
+  },
+
+  async daftarPenggunaAdmin() {
+    try {
+      return berhasil(periksa(await supabase.rpc('daftar_pengguna_admin')))
+    } catch (error) {
+      return gagal('GAGAL_ADMIN_PENGGUNA', error.message)
+    }
+  },
+
+  async daftarAdminLog() {
+    try {
+      return berhasil(periksa(await supabase.rpc('daftar_admin_log')))
+    } catch (error) {
+      return gagal('GAGAL_ADMIN_LOG', error.message)
+    }
+  },
+
+  // Realtime mengikuti RLS: pengguna hanya menerima notifikasinya sendiri.
+  langgananNotifikasi(tangkap) {
+    if (!supabase) return () => {}
+    const channel = supabase
+      .channel('estafet-notifikasi')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifikasi' },
+        (payload) => tangkap(petaNotifikasi(payload.new))
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'notifikasi' },
+        (payload) => tangkap(petaNotifikasi(payload.new))
+      )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
     }
   },
 

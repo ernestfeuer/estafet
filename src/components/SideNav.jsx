@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   Home as HomeIcon,
+  LogOut,
   Megaphone,
   Package,
   Plus,
@@ -34,9 +35,16 @@ const GRUP_AKUN = [
 export default function SideNav() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { currentUser, transactions } = useApp()
+  const { currentUser, transactions, keluar, showToast, authUser, namaSumber } = useApp()
   const [kataCari, setKataCari] = useState('')
   const firstName = currentUser.nama.split(' ')[0]
+  const bisaKeluar = namaSumber !== 'supabase' || Boolean(authUser)
+
+  const keluarAplikasi = async () => {
+    await keluar()
+    showToast('Kamu sudah keluar. Bisa masuk dengan akun lain.')
+    navigate('/', { replace: true })
+  }
 
   // Badge Pesanan: transaksi milik pengguna ini yang belum tuntas
   // (bukan Selesai/Dibatalkan), baik sebagai pembeli maupun penjual.
@@ -125,25 +133,35 @@ export default function SideNav() {
         Jual Barang
       </NavLink>
 
-      <NavLink
-        to="/profil"
-        className="mt-auto flex items-center gap-3 rounded-control bg-white/50 p-3 transition-colors duration-150 hover:bg-white/80"
-      >
-        <SmartImage
-          src={currentUser.fotoUrl}
-          avatar={currentUser.avatar}
-          alt={currentUser.nama}
-          className="h-10 w-10 shrink-0 rounded-chip ring-2 ring-lime"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-card text-forest">{currentUser.nama}</p>
-          <p className="flex items-center gap-1 text-caption text-text-muted">
-            <Star size={12} strokeWidth={2} className="fill-lime text-forest" />
-            {formatRating(currentUser.rating)}
-            <span>· {currentUser.jumlahTerjual} terjual</span>
-          </p>
-        </div>
-      </NavLink>
+      <div className="mt-auto flex items-center gap-2 rounded-control bg-white/50 p-3">
+        <NavLink to="/profil" className="flex min-w-0 flex-1 items-center gap-3">
+          <SmartImage
+            src={currentUser.fotoUrl}
+            avatar={currentUser.avatar}
+            alt={currentUser.nama}
+            className="h-10 w-10 shrink-0 rounded-chip ring-2 ring-lime"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-card text-forest">{currentUser.nama}</p>
+            <p className="flex items-center gap-1 text-caption text-text-muted">
+              <Star size={12} strokeWidth={2} className="fill-lime text-forest" />
+              {formatRating(currentUser.rating)}
+              <span>· {currentUser.jumlahTerjual} terjual</span>
+            </p>
+          </div>
+        </NavLink>
+        {bisaKeluar && (
+          <button
+            type="button"
+            onClick={keluarAplikasi}
+            aria-label="Keluar akun"
+            title="Keluar akun"
+            className="tap-44 flex h-10 w-10 shrink-0 items-center justify-center rounded-chip text-text-muted transition-colors duration-150 hover:bg-white hover:text-forest"
+          >
+            <LogOut size={18} strokeWidth={2} />
+          </button>
+        )}
+      </div>
     </aside>
   )
 }

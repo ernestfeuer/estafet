@@ -28,7 +28,14 @@ function GoogleIcon() {
 }
 
 export default function Masuk() {
-  const { masuk, daftar, masukGoogle, showToast } = useApp()
+  const {
+    masuk,
+    daftar,
+    masukGoogle,
+    infoVerifikasi,
+    kirimUlangKonfirmasi,
+    showToast,
+  } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const tujuan = params.get('redirect') || '/'
@@ -38,12 +45,22 @@ export default function Masuk() {
   const [nama, setNama] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const [googleSibuk, setGoogleSibuk] = useState(false)
+  const [emailKonfirmasi, setEmailKonfirmasi] = useState('')
 
   const daftarMode = mode === 'daftar'
 
   const gantiMode = () => {
     setMode((prev) => (prev === 'masuk' ? 'daftar' : 'masuk'))
     setPassword('')
+  }
+
+  // Akun baru diarahkan ke pelengkapan profil kampus. Akun lama tetap
+  // kembali ke halaman yang memicu login agar alur lama tidak berubah.
+  const lanjutSetelahMasuk = async () => {
+    const info = await infoVerifikasi()
+    navigate(info && !info.profilLengkap ? '/profil/lengkapi' : tujuan, {
+      replace: true,
+    })
   }
 
   const onSubmit = async (event) => {
@@ -61,14 +78,15 @@ export default function Masuk() {
           nama: nama.trim(),
         })
         if (hasil === 'konfirmasi') {
+          setEmailKonfirmasi(email.trim())
           setMode('masuk')
           setPassword('')
         } else if (hasil) {
-          navigate(tujuan, { replace: true })
+          await lanjutSetelahMasuk()
         }
       } else {
         const berhasil = await masuk(email.trim(), password)
-        if (berhasil) navigate(tujuan, { replace: true })
+        if (berhasil) await lanjutSetelahMasuk()
       }
     } finally {
       setSibuk(false)
@@ -84,6 +102,53 @@ export default function Masuk() {
       // Browser akan meninggalkan halaman ini bila pengalihan berhasil.
       setGoogleSibuk(false)
     }
+  }
+
+  if (emailKonfirmasi) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-forest px-5 py-10">
+        <div className="w-full max-w-[440px] rounded-banner bg-surface p-7">
+          <div className="flex h-12 w-12 items-center justify-center rounded-chip bg-lime text-forest">
+            <Mail size={24} strokeWidth={2} />
+          </div>
+          <h1 className="mt-6 text-2xl font-bold text-forest">Cek email kamu</h1>
+          <p className="mt-2 text-body text-slate-600">
+            Akun berhasil dibuat, tapi belum bisa dipakai sampai emailnya
+            dikonfirmasi. Kami mengirim tautan dari Supabase Auth ke:
+          </p>
+          <p className="mt-3 break-all rounded-chip bg-lime-tint px-3 py-2 text-body font-semibold text-forest">
+            {emailKonfirmasi}
+          </p>
+          <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-body text-slate-600">
+            <li>Buka Gmail dan cari email dari Supabase Auth.</li>
+            <li>Klik tautan konfirmasi di dalam email tersebut.</li>
+            <li>Kembali ke sini lalu lanjut masuk.</li>
+          </ol>
+          <p className="mt-3 text-caption text-slate-500">
+            Email tidak muncul? Cek folder Spam/Promosi, atau kirim ulang.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => kirimUlangKonfirmasi(emailKonfirmasi)}
+            className="btn-primary mt-6 w-full"
+          >
+            Kirim ulang email konfirmasi
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEmailKonfirmasi('')
+              setMode('masuk')
+              setPassword('')
+            }}
+            className="tap-44 mt-2 w-full text-center text-body font-semibold text-forest underline underline-offset-2"
+          >
+            Sudah konfirmasi, lanjut masuk
+          </button>
+        </div>
+      </main>
+    )
   }
 
   return (

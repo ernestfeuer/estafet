@@ -102,7 +102,7 @@ const ISI = {
       {
         judul: 'Pembayaran QR (simulasi)',
         poin: [
-          'QR yang ditampilkan Estafet hanya berisi detail pesanan. QR ini bukan QRIS resmi dan tidak bisa menerima uang.',
+          'Estafet menampilkan QRIS contoh sebagai kode pembayaran untuk simulasi. Jangan memakainya untuk transfer uang sungguhan.',
           'Tidak ada dana yang benar-benar berpindah melalui Estafet. Pembayaran riil, bila ada, dilakukan langsung antar pengguna di luar aplikasi.',
           'Status "sudah bayar" hanya dicatat setelah pembeli menandainya dan penjual mengonfirmasi.',
           'Komisi yang ditampilkan adalah simulasi untuk keperluan demo, bukan biaya yang benar-benar dipungut.',

@@ -106,6 +106,104 @@ const memori = {
   async adminKomisi() {
     return { ok: false, pesan: 'Halaman admin hanya tersedia dalam mode Supabase' }
   },
+  // Mode memori memakai profil contoh yang sudah terverifikasi; wizard tidak dipakai.
+  async infoVerifikasi() {
+    return berhasil({
+      status: 'diverifikasi',
+      profilLengkap: true,
+      fakultas: null,
+      nimTerakhir: null,
+      ktmPath: null,
+      catatan: null,
+    })
+  },
+  async unggahKtm() {
+    return berhasil({ path: 'memori/ktm.jpg' })
+  },
+  async ajukanVerifikasi({ jurusan, angkatan, kampus, fakultas }) {
+    return berhasil({
+      profil: {
+        id: 'u1',
+        nama: 'Agus Pratama',
+        jurusan,
+        angkatan,
+        kampus,
+        fakultas,
+        statusVerifikasi: 'menunggu',
+        profilLengkap: true,
+        terverifikasi: false,
+      },
+    })
+  },
+  async simpanDataKampus({ fakultas, jurusan, angkatan, kampus }) {
+    return berhasil({
+      profil: {
+        id: 'u1',
+        nama: 'Agus Pratama',
+        jurusan,
+        angkatan,
+        kampus,
+        fakultas,
+        statusVerifikasi: 'belum',
+        profilLengkap: true,
+        terverifikasi: false,
+      },
+    })
+  },
+  async tandaiLengkap() {
+    return berhasil(true)
+  },
+  async daftarVerifikasi() {
+    return berhasil([])
+  },
+  async lihatKtm() {
+    return berhasil(null)
+  },
+  async tinjauVerifikasi() {
+    return berhasil({ status: 'diverifikasi' })
+  },
+  async laporkan({ itemId, alasan }) {
+    return berhasil({ id: 'laporan-' + Date.now(), itemId, alasan, status: 'baru' })
+  },
+  async daftarLaporan() {
+    return berhasil([])
+  },
+  async tinjauLaporan() {
+    return berhasil({ status: 'ditangani' })
+  },
+  async daftarNotifikasi() {
+    return berhasil([])
+  },
+  async tandaiNotifikasiDibaca() {
+    return berhasil(true)
+  },
+  langgananNotifikasi() {
+    return () => {}
+  },
+  async tandaiKomisiCair() {
+    return { ok: false, pesan: 'Halaman admin hanya tersedia dalam mode Supabase' }
+  },
+  async batalkanCairKomisi() {
+    return { ok: false, pesan: 'Halaman admin hanya tersedia dalam mode Supabase' }
+  },
+  async daftarBarangReview() {
+    return berhasil([])
+  },
+  async putuskanBarang() {
+    return berhasil({ status: 'tersedia' })
+  },
+  async bukaKasusLaporan() {
+    return berhasil({ status: 'ditinjau' })
+  },
+  async ubahAktifPengguna() {
+    return berhasil({ aktif: true })
+  },
+  async daftarPenggunaAdmin() {
+    return berhasil([])
+  },
+  async daftarAdminLog() {
+    return berhasil([])
+  },
   async masuk() {
     return berhasil(null)
   },
@@ -116,6 +214,9 @@ const memori = {
     return berhasil({ url: null })
   },
   async keluar() {},
+  async kirimUlangKonfirmasi() {
+    return berhasil(true)
+  },
 
   async tanya({ itemId, userId, sellerId }) {
     return berhasil({

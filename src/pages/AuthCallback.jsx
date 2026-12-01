@@ -51,7 +51,21 @@ export default function AuthCallback() {
         setPesan('Berhasil masuk. Mengalihkan…')
         const tujuan = sessionStorage.getItem('estafet_redirect') || '/'
         sessionStorage.removeItem('estafet_redirect')
-        window.location.replace(tujuan)
+        // Google tidak memberi tahu kampus/jurusan, jadi akun baru wajib
+        // melewati pelengkapan profil sebelum masuk ke aplikasi.
+        let akhir = tujuan
+        try {
+          const { data: info } = await supabase.rpc('info_verifikasi')
+          if (info && !info.profilLengkap) akhir = '/profil/lengkapi'
+        } catch {
+          // RPC gagal: biarkan pengguna masuk seperti biasa.
+        }
+        const tujuanAkhir = new URL(akhir, window.location.origin)
+        const sharecode = new URLSearchParams(window.location.search).get('sharecode')
+        if (sharecode) tujuanAkhir.searchParams.set('sharecode', sharecode)
+        window.location.replace(
+          tujuanAkhir.pathname + tujuanAkhir.search + tujuanAkhir.hash
+        )
       } catch (error) {
         if (aktif) setPesan('Gagal masuk: ' + error.message)
       }

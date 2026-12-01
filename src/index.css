@@ -54,6 +54,14 @@
   .icon-circle {
     @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest;
   }
+  /* Rel geser banner: tetap bisa di-scroll, tanpa garis scrollbar yang mengganggu. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
   /* Area sentuh minimal 44 px tanpa mengubah ukuran visual elemen.
      Dipakai untuk chip (40 px) dan saklar (56 x 32 px) yang ukurannya
      ditetapkan DESIGN v2 bagian 6, sementara bagian 10 minta 44 px. */

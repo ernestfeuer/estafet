@@ -202,8 +202,9 @@ sebelumnya supaya proyeknya bangun.
 
 ### Pembayaran QR simulasi
 
-- Halaman **Pesanan** menampilkan QR yang dibuat aplikasi dari id transaksi,
-  nama barang, dan harga. Ini **bukan QRIS** dan tidak bisa menerima uang.
+- Halaman **Pesanan** menampilkan QRIS contoh (`src/assets/QR Payment.jpg`)
+  sebagai kode pembayaran. QRIS ini hanya untuk simulasi, bukan gateway
+  pembayaran Estafet — jangan dipakai untuk transfer uang sungguhan.
 - Pembeli menekan **Saya sudah bayar**; penjual melihat tagihan lalu menekan
   **Konfirmasi pembayaran**. Status Kesepakatan → Bertemu baru bisa dijalankan
   setelah konfirmasi penjual.

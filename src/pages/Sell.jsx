@@ -183,6 +183,16 @@ export default function Sell() {
         Estafetkan barangmu ke teman kampus lain.
       </p>
 
+      {!currentUser.profilLengkap && (
+        <button
+          type="button"
+          onClick={() => navigate('/profil/lengkapi')}
+          className="mt-3 w-full rounded-card bg-warning-bg px-3 py-2.5 text-left text-caption font-semibold text-warning"
+        >
+          Data kampus belum lengkap. Isi dulu sebelum menjual barang →
+        </button>
+      )}
+
       <input
         ref={fileInputRef}
         type="file"

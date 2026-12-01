@@ -35,8 +35,8 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
    "selesai".
 5. **Pembayaran QR simulasi.** Hanya pembeli yang bisa menandai sudah bayar
    dan hanya penjual yang bisa mengonfirmasi. `advance_transaction()` menolak
-   langkah Kesepakatan → Bertemu sebelum pembayaran dikonfirmasi. QR yang
-   ditampilkan aplikasi bukan QRIS dan tidak memindahkan dana.
+   langkah Kesepakatan → Bertemu sebelum pembayaran dikonfirmasi. QRIS yang
+   ditampilkan aplikasi hanya contoh simulasi dan tidak memindahkan dana.
 6. **Status tidak bisa diubah dari klien.** Hak `UPDATE` pada kolom
    `items.status` dicabut; semua perubahan lewat RPC.
 

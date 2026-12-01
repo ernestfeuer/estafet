@@ -4,6 +4,7 @@ dist
 *.local
 .vite
 .smoke/
+.vercel
 
 # Rahasia lokal: contoh tetap dipertahankan
 .env

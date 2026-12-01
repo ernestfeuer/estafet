@@ -7,6 +7,7 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  Flag,
   Heart,
   Layers,
   MapPin,
@@ -39,10 +40,14 @@ export default function ItemDetail() {
     startInquiry,
     showToast,
     currentUser,
+    butuhAuth,
+    laporkan,
   } = useApp()
 
   const [chatOpen, setChatOpen] = useState(false)
   const [activeThread, setActiveThread] = useState(null)
+  const [laporkanOpen, setLaporkanOpen] = useState(false)
+  const [alasanLaporan, setAlasanLaporan] = useState('')
 
   const item = getItem(id)
   const seller = item ? getUser(item.sellerId) : null
@@ -92,6 +97,19 @@ export default function ItemDetail() {
     }
     showToast('Barang ditahan 24 jam. Lanjutkan di halaman Pesanan.')
     navigate('/pesanan')
+  }
+
+  const onLaporkan = async () => {
+    if (!butuhAuth()) return
+    if (alasanLaporan.trim().length < 10) {
+      showToast('Jelaskan alasan laporan minimal 10 karakter.')
+      return
+    }
+    const hasil = await laporkan({ itemId: item.id, alasan: alasanLaporan.trim() })
+    if (hasil) {
+      setAlasanLaporan('')
+      setLaporkanOpen(false)
+    }
   }
 
   return (
@@ -287,6 +305,47 @@ export default function ItemDetail() {
                 </p>
               </div>
             </div>
+
+            {!isMine && (
+              <div className="mt-3 border-t border-border pt-3">
+                {!laporkanOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setLaporkanOpen(true)}
+                    className="tap-44 inline-flex items-center gap-2 text-caption font-semibold text-danger"
+                  >
+                    <Flag size={16} strokeWidth={2} />
+                    Laporkan barang ini
+                  </button>
+                ) : (
+                  <div>
+                    <label htmlFor="alasan-laporan" className="text-caption font-semibold text-forest">
+                      Alasan laporan
+                    </label>
+                    <textarea
+                      id="alasan-laporan"
+                      className="field mt-1"
+                      rows={3}
+                      value={alasanLaporan}
+                      onChange={(e) => setAlasanLaporan(e.target.value)}
+                      placeholder="Contoh: foto tidak sesuai barang atau ada informasi yang menyesatkan"
+                    />
+                    <div className="mt-2 flex gap-2">
+                      <button type="button" onClick={onLaporkan} className="btn-primary flex-1">
+                        Kirim laporan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLaporkanOpen(false)}
+                        className="btn-secondary flex-1"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
           <section className="card mt-4 p-4">

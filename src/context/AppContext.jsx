@@ -33,6 +33,7 @@ export function AppProvider({ children }) {
   const [reviews, setReviews] = useState(dummyReviews)
   const [threads, setThreads] = useState(dummyThreads)
   const [messages, setMessages] = useState(dummyMessages)
+  const [notifikasi, setNotifikasi] = useState([])
   const [favorites, setFavorites] = useState(['i5'])
   const [toasts, setToasts] = useState([])
   const [nowTick, setNowTick] = useState(() => Date.now())
@@ -53,6 +54,9 @@ export function AppProvider({ children }) {
         kampus: '',
         peran: 'mahasiswa',
         terverifikasi: false,
+        statusVerifikasi: 'belum',
+        fakultas: null,
+        profilLengkap: false,
         rating: 0,
         jumlahTerjual: 0,
       }
@@ -67,6 +71,9 @@ export function AppProvider({ children }) {
         kampus: '',
         peran: 'mahasiswa',
         terverifikasi: false,
+        statusVerifikasi: 'belum',
+        fakultas: null,
+        profilLengkap: false,
         rating: 0,
         jumlahTerjual: 0,
       }
@@ -111,6 +118,7 @@ export function AppProvider({ children }) {
       setReviews(data.reviews)
       setThreads(data.threads)
       setMessages(data.messages)
+      setNotifikasi(data.notifikasi || [])
       setFavorites(data.favorites)
     } catch (error) {
       showToast('Data belum bisa dimuat: ' + error.message)
@@ -154,6 +162,15 @@ export function AppProvider({ children }) {
       setMessages((prev) =>
         prev.some((m) => m.id === pesan.id) ? prev : [...prev, pesan]
       )
+    })
+    return berhenti
+  }, [namaSumber])
+
+  // Notifikasi transaksi/verifikasi masuk tanpa refresh, seperti chat.
+  useEffect(() => {
+    if (namaSumber !== 'supabase') return
+    const berhenti = repo.langgananNotifikasi((notif) => {
+      setNotifikasi((prev) => [notif, ...prev.filter((n) => n.id !== notif.id)].slice(0, 40))
     })
     return berhenti
   }, [namaSumber])
@@ -223,7 +240,7 @@ export function AppProvider({ children }) {
         return false
       }
       if (hasil.data.butuhKonfirmasi) {
-        showToast('Akun dibuat. Cek email untuk verifikasi, lalu masuk.')
+        showToast('Akun dibuat. Konfirmasi email dulu (cek folder spam) sebelum masuk.')
         return 'konfirmasi'
       }
       setAuthUser(hasil.data.user)
@@ -249,6 +266,19 @@ export function AppProvider({ children }) {
     setAuthUser(null)
     setFavorites([])
   }, [])
+
+  const kirimUlangKonfirmasi = useCallback(
+    async (email) => {
+      const hasil = await repo.kirimUlangKonfirmasi({ email })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return false
+      }
+      showToast('Email konfirmasi dikirim ulang. Cek inbox dan folder spam.')
+      return true
+    },
+    [showToast]
+  )
 
   const simpanProfil = useCallback(
     async (data) => {
@@ -291,6 +321,236 @@ export function AppProvider({ children }) {
     }
     return hasil.data
   }, [showToast])
+
+  const infoVerifikasi = useCallback(async () => {
+    const hasil = await repo.infoVerifikasi()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return null
+    }
+    return hasil.data
+  }, [showToast])
+
+  const unggahKtm = useCallback(
+    async (file) => {
+      const hasil = await repo.unggahKtm({
+        userId: authUser?.id || currentUser.id,
+        file,
+      })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      return hasil.data.path
+    },
+    [authUser, currentUser, showToast]
+  )
+
+  const ajukanVerifikasi = useCallback(
+    async (data) => {
+      const hasil = await repo.ajukanVerifikasi(data)
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      setUsers((prev) =>
+        prev.map((u) => (u.id === hasil.data.profil.id ? hasil.data.profil : u))
+      )
+      return hasil.data.profil
+    },
+    [showToast]
+  )
+
+  const simpanDataKampus = useCallback(
+    async (data) => {
+      const hasil = await repo.simpanDataKampus(data)
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      setUsers((prev) =>
+        prev.map((u) => (u.id === hasil.data.profil.id ? hasil.data.profil : u))
+      )
+      return hasil.data.profil
+    },
+    [showToast]
+  )
+
+  const tandaiLengkap = useCallback(async () => {
+    const hasil = await repo.tandaiLengkap()
+    if (!hasil.ok) showToast(hasil.pesan)
+    return hasil.ok
+  }, [showToast])
+
+  const daftarVerifikasi = useCallback(async () => {
+    const hasil = await repo.daftarVerifikasi()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return []
+    }
+    return hasil.data
+  }, [showToast])
+
+  const lihatKtm = useCallback(
+    async (path) => {
+      const hasil = await repo.lihatKtm({ path })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      return hasil.data
+    },
+    [showToast]
+  )
+
+  const tinjauVerifikasi = useCallback(
+    async ({ userId, setuju, catatan }) => {
+      const hasil = await repo.tinjauVerifikasi({ userId, setuju, catatan })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      await muatData()
+      return hasil.data
+    },
+    [muatData, showToast]
+  )
+
+  const laporkan = useCallback(
+    async ({ itemId, alasan }) => {
+      const hasil = await repo.laporkan({ itemId, alasan })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      showToast('Laporan terkirim. Pengelola Estafet akan meninjaunya.')
+      return hasil.data
+    },
+    [showToast]
+  )
+
+  const daftarLaporan = useCallback(async () => {
+    const hasil = await repo.daftarLaporan()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return []
+    }
+    return hasil.data
+  }, [showToast])
+
+  const tinjauLaporan = useCallback(
+    async ({ id, status, catatan }) => {
+      const hasil = await repo.tinjauLaporan({ id, status, catatan })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      await muatData()
+      return hasil.data
+    },
+    [muatData, showToast]
+  )
+
+  const tandaiKomisiCair = useCallback(
+    async (id, cair = true) => {
+      const hasil = cair
+        ? await repo.tandaiKomisiCair({ id })
+        : await repo.batalkanCairKomisi({ id })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      showToast(cair ? 'Komisi ditandai sudah dicairkan.' : 'Status komisi dikembalikan.')
+      return hasil.data
+    },
+    [showToast]
+  )
+
+  const daftarBarangReview = useCallback(async () => {
+    const hasil = await repo.daftarBarangReview()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return []
+    }
+    return hasil.data
+  }, [showToast])
+
+  const putuskanBarang = useCallback(
+    async ({ id, setuju, catatan }) => {
+      const hasil = await repo.putuskanBarang({ id, setuju, catatan })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      await muatData()
+      return hasil.data
+    },
+    [muatData, showToast]
+  )
+
+  const bukaKasusLaporan = useCallback(
+    async (id, catatan) => {
+      const hasil = await repo.bukaKasusLaporan({ id, catatan })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      return hasil.data
+    },
+    [showToast]
+  )
+
+  const ubahAktifPengguna = useCallback(
+    async (userId, aktif) => {
+      const hasil = await repo.ubahAktifPengguna({ userId, aktif })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return null
+      }
+      await muatData()
+      showToast(aktif ? 'Akun pengguna diaktifkan.' : 'Akun pengguna dinonaktifkan.')
+      return hasil.data
+    },
+    [muatData, showToast]
+  )
+
+  const daftarPenggunaAdmin = useCallback(async () => {
+    const hasil = await repo.daftarPenggunaAdmin()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return []
+    }
+    return hasil.data
+  }, [showToast])
+
+  const daftarAdminLog = useCallback(async () => {
+    const hasil = await repo.daftarAdminLog()
+    if (!hasil.ok) {
+      showToast(hasil.pesan)
+      return []
+    }
+    return hasil.data
+  }, [showToast])
+
+  const tandaiNotifikasiDibaca = useCallback(
+    async (id) => {
+      const hasil = await repo.tandaiNotifikasiDibaca({ id })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return false
+      }
+      setNotifikasi((prev) =>
+        prev.map((n) => (!id || n.id === id ? { ...n, dibaca: true } : n))
+      )
+      return true
+    },
+    [showToast]
+  )
+
+  const jumlahNotifikasiBelumDibaca = useMemo(
+    () => notifikasi.filter((n) => !n.dibaca).length,
+    [notifikasi]
+  )
 
   // Jumlah chat belum dibaca pada thread tempat pengguna berpartisipasi.
   // Dipakai badge lonceng notifikasi di TopBar.
@@ -336,6 +596,12 @@ export function AppProvider({ children }) {
   const addItem = useCallback(
     async (newItem, fotoFile) => {
       if (!butuhAuth()) return null
+      // Data kampus wajib, verifikasi KTM opsional dan bisa dilewati.
+      if (!currentUser.profilLengkap) {
+        showToast('Lengkapi data kampus dulu sebelum menjual barang')
+        navigate('/profil/lengkapi')
+        return null
+      }
       const hasil = await repo.publish({
         item: { ...newItem, id: 'new-' + (Date.now() % 100000), status: 'draft' },
         userId: currentUser.id,
@@ -348,7 +614,7 @@ export function AppProvider({ children }) {
       setItems((prev) => [hasil.data, ...prev])
       return hasil.data
     },
-    [currentUser.id, showToast, butuhAuth]
+    [currentUser.id, currentUser.profilLengkap, showToast, butuhAuth, navigate]
   )
 
   const addRequest = useCallback(
@@ -673,12 +939,34 @@ export function AppProvider({ children }) {
       daftar,
       masukGoogle,
       keluar,
+      kirimUlangKonfirmasi,
       mintaLogin,
       butuhAuth,
       simpanProfil,
       jumlahBelumDibaca,
       unggahFotoProfil,
       adminKomisi,
+      infoVerifikasi,
+      unggahKtm,
+      ajukanVerifikasi,
+      simpanDataKampus,
+      tandaiLengkap,
+      daftarVerifikasi,
+      lihatKtm,
+      tinjauVerifikasi,
+      laporkan,
+      daftarLaporan,
+      tinjauLaporan,
+      tandaiKomisiCair,
+      daftarBarangReview,
+      putuskanBarang,
+      bukaKasusLaporan,
+      ubahAktifPengguna,
+      daftarPenggunaAdmin,
+      daftarAdminLog,
+      notifikasi,
+      jumlahNotifikasiBelumDibaca,
+      tandaiNotifikasiDibaca,
       getUser,
       getItem,
       showToast,
@@ -717,12 +1005,34 @@ export function AppProvider({ children }) {
       daftar,
       masukGoogle,
       keluar,
+      kirimUlangKonfirmasi,
       mintaLogin,
       butuhAuth,
       simpanProfil,
       jumlahBelumDibaca,
       unggahFotoProfil,
       adminKomisi,
+      infoVerifikasi,
+      unggahKtm,
+      ajukanVerifikasi,
+      simpanDataKampus,
+      tandaiLengkap,
+      daftarVerifikasi,
+      lihatKtm,
+      tinjauVerifikasi,
+      laporkan,
+      daftarLaporan,
+      tinjauLaporan,
+      tandaiKomisiCair,
+      daftarBarangReview,
+      putuskanBarang,
+      bukaKasusLaporan,
+      ubahAktifPengguna,
+      daftarPenggunaAdmin,
+      daftarAdminLog,
+      notifikasi,
+      jumlahNotifikasiBelumDibaca,
+      tandaiNotifikasiDibaca,
       getUser,
       getItem,
       showToast,

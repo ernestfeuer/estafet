@@ -24,7 +24,6 @@ import {
   KOMISI_SIMULASI,
   labelBayar,
   statusBayar,
-  teksQr,
   terimaPenjual,
 } from '../utils/pembayaran.js'
 import { useApp } from '../context/AppContext.jsx'
@@ -366,12 +365,9 @@ export default function Orders() {
                   {perluQr && (
                     <div className="rounded-photo border border-border bg-lime-tint p-3">
                       <p className="mb-2 text-caption font-semibold text-forest">
-                        Bayar lewat QR
+                        Bayar lewat QRIS
                       </p>
-                      <PaymentQr
-                        teks={teksQr(transaction, item, item.harga)}
-                        harga={item.harga}
-                      />
+                      <PaymentQr harga={item.harga} />
                       <button
                         type="button"
                         onClick={() => onBayar(transaction)}

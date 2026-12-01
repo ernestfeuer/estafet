@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
   ChevronRight,
+  Clock3,
   FileText,
+  GraduationCap,
   HandHeart,
   Heart,
   History,
+  LogOut,
   Package,
   Settings,
   ShieldCheck,
@@ -19,8 +22,15 @@ import { formatRating } from '../utils/format.js'
 import { useApp } from '../context/AppContext.jsx'
 
 export default function Profile() {
-  const { currentUser, reviews, getUser, showToast } = useApp()
+  const { currentUser, reviews, getUser, showToast, keluar } = useApp()
+  const navigate = useNavigate()
   const [donationOn, setDonationOn] = useState(true)
+
+  const keluarAplikasi = async () => {
+    await keluar()
+    showToast('Kamu sudah keluar. Bisa masuk dengan akun lain.')
+    navigate('/', { replace: true })
+  }
 
   const myReviews = reviews.filter((review) => review.toUserId === currentUser.id)
 
@@ -45,11 +55,15 @@ export default function Profile() {
                   iconSize={28}
                   textClass="text-[20px]"
                 />
-                {currentUser.terverifikasi && (
+                {currentUser.terverifikasi ? (
                   <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-chip bg-success text-white ring-2 ring-forest">
                     <BadgeCheck size={16} strokeWidth={2} />
                   </span>
-                )}
+                ) : currentUser.statusVerifikasi === 'menunggu' ? (
+                  <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-chip bg-warning text-white ring-2 ring-forest">
+                    <Clock3 size={16} strokeWidth={2} />
+                  </span>
+                ) : null}
               </div>
 
               <div className="min-w-0 flex-1">
@@ -58,6 +72,15 @@ export default function Profile() {
                   {currentUser.jurusan} · Angkatan {currentUser.angkatan}
                 </p>
                 <p className="text-caption text-on-forest-muted">{currentUser.kampus}</p>
+                <p className="mt-0.5 text-caption text-lime">
+                  {currentUser.statusVerifikasi === 'menunggu'
+                    ? 'Klaim mahasiswa · menunggu tinjauan'
+                    : currentUser.statusVerifikasi === 'diverifikasi'
+                      ? 'Mahasiswa terverifikasi'
+                      : currentUser.statusVerifikasi === 'ditolak'
+                        ? 'Verifikasi ditolak'
+                        : 'Belum verifikasi kampus'}
+                </p>
               </div>
             </div>
 
@@ -88,6 +111,20 @@ export default function Profile() {
               label="Barang Saya"
               to="/barang-saya"
             />
+            <MenuRow
+              icon={<GraduationCap size={20} strokeWidth={2} />}
+              label="Data kampus"
+              to="/profil/lengkapi"
+            />
+            <MenuRow
+              icon={<ShieldCheck size={20} strokeWidth={2} />}
+              label={
+                currentUser?.statusVerifikasi === 'diverifikasi'
+                  ? 'Status verifikasi kampus'
+                  : 'Verifikasi kampus'
+              }
+              to="/profil/verifikasi"
+            />
             {currentUser?.peran === 'admin' && (
               <MenuRow
                 icon={<ShieldCheck size={20} strokeWidth={2} />}
@@ -109,6 +146,11 @@ export default function Profile() {
               icon={<FileText size={20} strokeWidth={2} />}
               label="Syarat & Ketentuan"
               to="/ketentuan"
+            />
+            <MenuRow
+              icon={<LogOut size={20} strokeWidth={2} />}
+              label="Keluar akun"
+              onClick={keluarAplikasi}
             />
           </nav>
 

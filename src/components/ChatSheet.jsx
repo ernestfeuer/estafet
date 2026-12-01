@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Send } from 'lucide-react'
+import { Flag, Send } from 'lucide-react'
 import Sheet from './Sheet.jsx'
 import SmartImage from './SmartImage.jsx'
 import { useApp } from '../context/AppContext.jsx'
@@ -7,8 +7,10 @@ import { useApp } from '../context/AppContext.jsx'
 // Chat internal Estafet. Tidak memakai WhatsApp atau aplikasi pihak ketiga.
 // Untuk prototipe, pesan disimpan di state; nanti tinggal diganti adapter backend.
 export default function ChatSheet({ open, thread, onClose }) {
-  const { messages, sendMessage, markThreadRead, getUser, getItem, currentUser } = useApp()
+  const { messages, sendMessage, markThreadRead, getUser, getItem, currentUser, laporkan, showToast } = useApp()
   const [teks, setTeks] = useState('')
+  const [laporkanOpen, setLaporkanOpen] = useState(false)
+  const [alasanLaporan, setAlasanLaporan] = useState('')
   const bottomRef = useRef(null)
 
   const seller = thread ? getUser(thread.sellerId) : null
@@ -33,6 +35,18 @@ export default function ChatSheet({ open, thread, onClose }) {
     if (terkirim) setTeks('')
   }
 
+  const kirimLaporan = async () => {
+    if (alasanLaporan.trim().length < 10) {
+      showToast('Jelaskan alasan laporan minimal 10 karakter.')
+      return
+    }
+    const hasil = await laporkan({ itemId: thread.itemId, alasan: alasanLaporan.trim() })
+    if (hasil) {
+      setAlasanLaporan('')
+      setLaporkanOpen(false)
+    }
+  }
+
   return (
     <Sheet open={open} title={`Chat dengan ${seller.nama}`} onClose={onClose}>
       <div className="flex items-center gap-2 rounded-photo bg-lime-tint px-3 py-2">
@@ -50,7 +64,43 @@ export default function ChatSheet({ open, thread, onClose }) {
             {item ? item.nama : 'Barang'}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setLaporkanOpen((prev) => !prev)}
+          aria-label="Laporkan percakapan"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip text-danger"
+        >
+          <Flag size={17} strokeWidth={2} />
+        </button>
       </div>
+
+      {laporkanOpen && (
+        <div className="mt-2 rounded-photo border border-border p-3">
+          <label htmlFor="alasan-chat" className="text-caption font-semibold text-forest">
+            Laporkan percakapan ini
+          </label>
+          <textarea
+            id="alasan-chat"
+            className="field mt-1"
+            rows={3}
+            value={alasanLaporan}
+            onChange={(e) => setAlasanLaporan(e.target.value)}
+            placeholder="Jelaskan masalahnya, misalnya penjual meminta pembayaran di luar aplikasi"
+          />
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={kirimLaporan} className="btn-primary flex-1">
+              Kirim laporan
+            </button>
+            <button
+              type="button"
+              onClick={() => setLaporkanOpen(false)}
+              className="btn-secondary flex-1"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="mt-3 space-y-2">
         {isiThread.length === 0 && (
