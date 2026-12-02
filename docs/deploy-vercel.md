@@ -152,10 +152,47 @@ Yang perlu dicek di domain baru:
 ## Catatan operasional
 
 - **Update berikutnya** cukup `git push`; Vercel membangun ulang otomatis.
-- Setiap kali `public/sw.js` diubah, naikkan `CACHE` (misalnya `estafet-v18`) agar
+- Setiap kali `public/sw.js` diubah, naikkan `CACHE` (misalnya `estafet-v19`) agar
   pengunjung lama tidak tertahan pada bundle lama.
 - Link WorkBuddy masih berjalan sebagai server Node terpisah. Keduanya bisa hidup
   berdampingan karena memakai project Supabase yang sama; hanya matikan link WorkBuddy
   bila sudah yakin pindah.
 - Konfirmasi email pendaftaran masih aktif (`mailer_autoconfirm=false`). Jika penguji
   ingin langsung masuk tanpa konfirmasi, pakai Google login atau aktifkan Resend.
+
+## Optimasi ukuran (Desember 2026)
+
+Sebelum optimasi, sekali membuka beranda mengunduh **±7,5 MB**: poster banner
+1080×1350 PNG (1,2 MB per berkas), video intro 1,5 MB, dan foto contoh yang
+belum dipadatkan. Di jaringan seluler Indonesia itu berarti pengunjung menunggu
+belasan detik sebelum beranda tampil.
+
+| Bagian | Sebelum | Sesudah |
+| --- | --- | --- |
+| 4 poster samping + banner tengah | 3.483 KB | 142 KB |
+| Video intro (audio dibuang, CRF 30) | 1.477 KB | 66 KB |
+| Logo horizontal + QRIS | 166 KB | 62 KB |
+| 53 foto `public/produk` | 5.163 KB | 2.111 KB |
+| JS saat beranda dibuka | 619 KB (1 berkas) | 518 KB (3 berkas, 156 KB gzip) |
+| **Total sekali buka beranda** | **±7,5 MB** | **±1,1 MB** |
+
+Cara mengulanginya:
+
+```bash
+npm run optimasi   # poster + video + foto produk
+npm run build
+```
+
+- `scripts/optimasi-aset.mjs` membaca berkas asli dari `design-assets/source/`
+  (disimpan supaya poster masih bisa diekspor ulang) dan menulis WebP ke
+  `src/assets/`. Poster samping diturunkan ke 480×600 karena di layar hanya
+  tampil 74–128 px.
+- `scripts/optimasi-produk.mjs` memadatkan `public/produk` **tanpa mengubah
+  nama berkas**, karena path-nya tersimpan sebagai teks di tabel `item_photos`.
+- Halaman selain beranda, detail barang, dan halaman masuk dipecah per rute
+  (`React.lazy`), jadi pengunjung beranda tidak mengunduh kode Admin/Jual/Pesanan.
+- `index.html` membuka `preconnect` ke domain Supabase supaya permintaan data
+  pertama tidak mengulang DNS + TLS.
+
+Hasil uji: 21/21 pemeriksaan aset dan rute lulus, 30/30 pemeriksaan UI mobile
+lulus, tanpa galat konsol.

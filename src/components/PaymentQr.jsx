@@ -1,4 +1,4 @@
-import qrQris from '../assets/QR Payment.jpg'
+import qrQris from '../assets/qr-payment.webp'
 import { formatPrice } from '../utils/format.js'
 
 // QRIS yang ditampilkan adalah berkas contoh milik aplikasi. Estafet belum

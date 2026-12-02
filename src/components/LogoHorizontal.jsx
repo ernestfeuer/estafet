@@ -1,4 +1,4 @@
-import logoHorizontal from '../assets/estafet-logo-horizontal.png'
+import logoHorizontal from '../assets/estafet-logo-horizontal.webp'
 
 // Logo horizontal hasil desain ulang: ikon tumpukan buku di kiri,
 // tulisan Estafet di kanan, latar transparan. Varian warna hijau dipilih

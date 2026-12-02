@@ -202,7 +202,7 @@ sebelumnya supaya proyeknya bangun.
 
 ### Pembayaran QR simulasi
 
-- Halaman **Pesanan** menampilkan QRIS contoh (`src/assets/QR Payment.jpg`)
+- Halaman **Pesanan** menampilkan QRIS contoh (`src/assets/qr-payment.webp`)
   sebagai kode pembayaran. QRIS ini hanya untuk simulasi, bukan gateway
   pembayaran Estafet — jangan dipakai untuk transfer uang sungguhan.
 - Pembeli menekan **Saya sudah bayar**; penjual melihat tagihan lalu menekan

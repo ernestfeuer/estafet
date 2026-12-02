@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import logoAnimasi from '../assets/Estafet Logo Animation.mp4'
+import logoAnimasi from '../assets/estafet-logo-animation.mp4'
+import posterAnimasi from '../assets/estafet-logo-poster.webp'
 
 const KUNCI_SESI = 'estafet_intro_selesai'
 
@@ -81,6 +82,7 @@ export default function SplashIntro({ aktif }) {
       <video
         ref={videoRef}
         src={logoAnimasi}
+        poster={posterAnimasi}
         autoPlay
         muted
         playsInline

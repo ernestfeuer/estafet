@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import samping4 from '../assets/Banner samping 4.jpeg'
-import samping3 from '../assets/Banner samping 3.png'
-import tengah from '../assets/Banner Tengah.jpg'
-import samping1 from '../assets/Banner samping 1.png'
-import samping2 from '../assets/Banner samping 2.png'
+// Aset sudah dikecilkan lewat scripts/optimasi-aset.mjs: poster 480x600 WebP
+// (dari 1080x1350 PNG) supaya muatan awal di ponsel tidak berat.
+import samping4 from '../assets/banner-samping-4.webp'
+import samping3 from '../assets/banner-samping-3.webp'
+import tengah from '../assets/banner-tengah.webp'
+import samping1 from '../assets/banner-samping-1.webp'
+import samping2 from '../assets/banner-samping-2.webp'
 
 // Urutan mengikuti rujukan: dua poster di kiri, banner lebar di tengah,
 // lalu dua poster di kanan. Semua bisa digeser horizontal; di desktop
@@ -113,6 +115,11 @@ export default function BannerCarousel() {
               <img
                 src={banner.src}
                 alt={banner.alt}
+                width={banner.utama ? 1100 : 480}
+                height={banner.utama ? 477 : 600}
+                loading="eager"
+                decoding="async"
+                fetchPriority={banner.utama ? 'high' : 'auto'}
                 draggable={false}
                 className="h-full w-full select-none object-contain"
               />
