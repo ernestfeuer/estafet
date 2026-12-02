@@ -8,6 +8,50 @@ import { penahananKedaluwarsa, transaksiAktif, hitungFotoLengkap } from './atura
 const gagal = (kode, pesan) => ({ ok: false, kode, pesan })
 const berhasil = (data) => ({ ok: true, data })
 
+// Pesan galat Supabase Auth datang dalam bahasa Inggris dan berbau teknis
+// ("Unable to validate email address", "over_email_send_rate_limit").
+// Pengguna Estafet adalah mahasiswa, bukan pengembang, jadi setiap galat
+// yang sering muncul diterjemahkan ke kalimat yang menyebut langkah
+// perbaikannya. Galat tak dikenal tetap dicatat di konsol untuk penelusuran.
+function pesanGalatAuth(error, bawaan = 'Pendaftaran gagal. Coba lagi sebentar lagi.') {
+  const pesan = String(error?.message || '')
+  const kode = String(error?.code || error?.error_code || '')
+
+  if (kode === 'email_address_invalid' || /email address .* is invalid|unable to validate email/i.test(pesan)) {
+    return 'Email tidak valid. Periksa lagi bagian setelah @, misalnya nama@gmail.com.'
+  }
+  if (kode === 'email_address_not_authorized') {
+    return 'Domain email ini tidak diizinkan. Pakai email Gmail, Yahoo, atau email kampus.'
+  }
+  if (kode === 'weak_password' || /password should be at least|password is too weak/i.test(pesan)) {
+    return 'Kata sandi terlalu lemah. Pakai minimal 6 karakter.'
+  }
+  if (kode === 'over_email_send_rate_limit' || /email rate limit|only request this after/i.test(pesan)) {
+    return 'Email konfirmasi sudah dikirim beberapa kali. Tunggu sekitar satu jam, lalu coba lagi.'
+  }
+  if (kode === 'over_request_rate_limit' || /too many requests/i.test(pesan)) {
+    return 'Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.'
+  }
+  if (kode === 'email_exists' || kode === 'user_already_exists' || /already registered|already exists/i.test(pesan)) {
+    return 'Email ini sudah terdaftar. Coba masuk dengan kata sandi lamamu.'
+  }
+  if (kode === 'signup_disabled' || /signups not allowed/i.test(pesan)) {
+    return 'Pendaftaran lewat email sedang ditutup. Sementara ini pakai “Lanjut dengan Google”.'
+  }
+  if (kode === 'email_not_confirmed' || /email not confirmed/i.test(pesan)) {
+    return 'Email belum dikonfirmasi. Buka tautan verifikasi di emailmu (cek juga folder spam).'
+  }
+  if (kode === 'invalid_credentials' || /invalid login credentials/i.test(pesan)) {
+    return 'Email atau kata sandi salah.'
+  }
+  if (/database error saving new user/i.test(pesan)) {
+    return 'Pendaftaran gagal disimpan di server. Coba lagi, atau hubungi admin bila tetap gagal.'
+  }
+
+  console.warn('[auth] galat tak dikenal:', kode, pesan)
+  return bawaan
+}
+
 const ms = (nilai) => (nilai ? new Date(nilai).getTime() : null)
 const jam = (nilai) =>
   nilai
@@ -281,18 +325,10 @@ export const repoSupabase = {
   async masuk({ email, password }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
-      // Pesan bawaan Supabase membingungkan pengguna baru. Bedakan dua
-      // penyebab yang paling sering: email belum dikonfirmasi vs salah isian.
-      if (/email not confirmed/i.test(error.message)) {
-        return gagal(
-          'LOGIN_GAGAL',
-          'Email belum dikonfirmasi. Buka tautan verifikasi di emailmu (cek juga folder spam).'
-        )
-      }
-      if (/invalid login credentials/i.test(error.message)) {
-        return gagal('LOGIN_GAGAL', 'Email atau kata sandi salah.')
-      }
-      return gagal('LOGIN_GAGAL', error.message)
+      return gagal(
+        'LOGIN_GAGAL',
+        pesanGalatAuth(error, 'Tidak bisa masuk sekarang. Coba lagi sebentar lagi.')
+      )
     }
     return berhasil(data.user)
   },
@@ -308,7 +344,17 @@ export const repoSupabase = {
         },
       },
     })
-    if (error) return gagal('DAFTAR_GAGAL', error.message)
+    if (error) return gagal('DAFTAR_GAGAL', pesanGalatAuth(error))
+
+    // Supabase menyembunyikan keberadaan akun: mendaftar dengan email yang
+    // sudah terpakai tidak menghasilkan galat, melainkan objek pengguna palsu
+    // dengan daftar identities kosong dan tanpa email konfirmasi. Kalau kasus
+    // ini dianggap "akun dibuat", pengguna akan menunggu email yang tidak
+    // pernah datang. Jadi deteksi lewat identities.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return berhasil({ sudahTerdaftar: true })
+    }
+
     // Tanpa sesi berarti Supabase masih menunggu verifikasi email.
     if (!data.session) return berhasil({ user: data.user, butuhKonfirmasi: true })
     return berhasil({ user: data.user, butuhKonfirmasi: false })
@@ -339,7 +385,12 @@ export const repoSupabase = {
 
   async kirimUlangKonfirmasi({ email }) {
     const { error } = await supabase.auth.resend({ type: 'signup', email })
-    if (error) return gagal('GAGAL_KIRIM_ULANG', error.message)
+    if (error) {
+      return gagal(
+        'GAGAL_KIRIM_ULANG',
+        pesanGalatAuth(error, 'Email konfirmasi gagal dikirim ulang. Coba lagi sebentar lagi.')
+      )
+    }
     return berhasil(true)
   },
 

@@ -239,6 +239,14 @@ export function AppProvider({ children }) {
         showToast(hasil.pesan)
         return false
       }
+      // Email sudah terpakai: Supabase tidak memberi galat, jadi aplikasi
+      // yang mengarahkan pengguna ke mode masuk dengan email terisi.
+      if (hasil.data.sudahTerdaftar) {
+        showToast(
+          'Email ini sudah terdaftar. Masuk dengan kata sandimu, atau pakai “Lanjut dengan Google” bila akunmu dibuat lewat Google.'
+        )
+        return 'sudah-terdaftar'
+      }
       if (hasil.data.butuhKonfirmasi) {
         showToast('Akun dibuat. Konfirmasi email dulu (cek folder spam) sebelum masuk.')
         return 'konfirmasi'

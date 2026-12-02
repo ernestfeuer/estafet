@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, LockKeyhole, Mail, UserRound } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 
 const DEMO = [
@@ -46,12 +46,17 @@ export default function Masuk() {
   const [sibuk, setSibuk] = useState(false)
   const [googleSibuk, setGoogleSibuk] = useState(false)
   const [emailKonfirmasi, setEmailKonfirmasi] = useState('')
+  const [lihatSandi, setLihatSandi] = useState(false)
+  const [tawarkanKirimUlang, setTawarkanKirimUlang] = useState(false)
+  const sandiRef = useRef(null)
 
   const daftarMode = mode === 'daftar'
 
   const gantiMode = () => {
     setMode((prev) => (prev === 'masuk' ? 'daftar' : 'masuk'))
     setPassword('')
+    setLihatSandi(false)
+    setTawarkanKirimUlang(false)
   }
 
   // Akun baru diarahkan ke pelengkapan profil kampus. Akun lama tetap
@@ -65,28 +70,48 @@ export default function Masuk() {
 
   const onSubmit = async (event) => {
     event.preventDefault()
+    const namaBersih = nama.trim()
+
+    if (daftarMode && namaBersih.length < 2) {
+      showToast('Nama minimal 2 karakter, ya.')
+      return
+    }
     if (password.length < 6) {
       showToast('Kata sandi minimal 6 karakter')
       return
     }
+
     setSibuk(true)
     try {
       if (daftarMode) {
         const hasil = await daftar({
           email: email.trim(),
           password,
-          nama: nama.trim(),
+          nama: namaBersih,
         })
         if (hasil === 'konfirmasi') {
           setEmailKonfirmasi(email.trim())
           setMode('masuk')
           setPassword('')
+        } else if (hasil === 'sudah-terdaftar') {
+          // Email sudah dipakai. Pindah ke mode masuk dengan email tetap
+          // terisi supaya pengguna tidak perlu mengetik ulang.
+          setMode('masuk')
+          setPassword('')
+          setLihatSandi(false)
+          sandiRef.current?.focus()
         } else if (hasil) {
           await lanjutSetelahMasuk()
         }
       } else {
         const berhasil = await masuk(email.trim(), password)
-        if (berhasil) await lanjutSetelahMasuk()
+        if (berhasil) {
+          await lanjutSetelahMasuk()
+        } else {
+          // Gagal masuk bisa karena sandi salah, bisa juga karena email belum
+          // dikonfirmasi. Tawarkan kirim ulang supaya pengguna tidak buntu.
+          setTawarkanKirimUlang(true)
+        }
       }
     } finally {
       setSibuk(false)
@@ -114,18 +139,23 @@ export default function Masuk() {
           <h1 className="mt-6 text-2xl font-bold text-forest">Cek email kamu</h1>
           <p className="mt-2 text-body text-slate-600">
             Akun berhasil dibuat, tapi belum bisa dipakai sampai emailnya
-            dikonfirmasi. Kami mengirim tautan dari Supabase Auth ke:
+            dikonfirmasi. Tautan konfirmasi dikirim ke:
           </p>
           <p className="mt-3 break-all rounded-chip bg-lime-tint px-3 py-2 text-body font-semibold text-forest">
             {emailKonfirmasi}
           </p>
           <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-body text-slate-600">
-            <li>Buka Gmail dan cari email dari Supabase Auth.</li>
-            <li>Klik tautan konfirmasi di dalam email tersebut.</li>
-            <li>Kembali ke sini lalu lanjut masuk.</li>
+            <li>Buka kotak masuk email tersebut, tunggu sampai 1–2 menit.</li>
+            <li>
+              Cari pesan konfirmasi. Nama pengirimnya bisa muncul sebagai
+              “Supabase Auth” atau “Estafet”.
+            </li>
+            <li>Klik tautan di dalamnya, lalu kembali ke sini dan masuk.</li>
           </ol>
           <p className="mt-3 text-caption text-slate-500">
-            Email tidak muncul? Cek folder Spam/Promosi, atau kirim ulang.
+            Belum muncul juga? Cek folder Spam/Promosi, atau tekan tombol kirim
+            ulang di bawah. Jangan mendaftar berkali-kali dengan email yang sama
+            — emailnya tidak akan dikirim ulang secara otomatis.
           </p>
 
           <button
@@ -189,6 +219,14 @@ export default function Masuk() {
           <span className="h-px flex-1 bg-border" />
         </div>
 
+        {daftarMode && (
+          <p className="mb-4 rounded-chip bg-lime-tint px-3 py-2 text-caption text-forest">
+            Pernah masuk lewat Google dengan email yang sama? Pakai tombol
+            “Lanjut dengan Google” di atas — akun Google tidak punya kata sandi,
+            jadi tidak bisa didaftarkan ulang lewat email.
+          </p>
+        )}
+
         <form onSubmit={onSubmit} className="space-y-4">
           {daftarMode && (
             <label className="block">
@@ -228,15 +266,29 @@ export default function Masuk() {
             <span className="flex items-center gap-2 rounded-chip border border-border bg-surface px-3">
               <LockKeyhole size={18} className="shrink-0 text-slate-400" />
               <input
-                type="password"
+                ref={sandiRef}
+                type={lihatSandi ? 'text' : 'password'}
                 required
-                minLength={6}
                 autoComplete={daftarMode ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="h-12 w-full bg-transparent text-body text-forest outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setLihatSandi((prev) => !prev)}
+                aria-label={lihatSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                aria-pressed={lihatSandi}
+                className="tap-44 -mr-1 shrink-0 rounded-chip p-1 text-slate-400 hover:text-forest"
+              >
+                {lihatSandi ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </span>
+            {daftarMode && (
+              <span className="mt-1.5 block text-caption text-slate-500">
+                Minimal 6 karakter. Boleh huruf, angka, atau simbol.
+              </span>
+            )}
           </label>
 
           <button
@@ -248,6 +300,17 @@ export default function Masuk() {
             {!sibuk && <ArrowRight size={18} strokeWidth={2} />}
           </button>
         </form>
+
+        {!daftarMode && tawarkanKirimUlang && (
+          <button
+            type="button"
+            onClick={() => kirimUlangKonfirmasi(email.trim())}
+            disabled={sibuk}
+            className="mt-3 w-full rounded-chip border border-border py-2.5 text-center text-caption font-semibold text-forest disabled:opacity-60"
+          >
+            Belum menerima email konfirmasi? Kirim ulang
+          </button>
+        )}
 
         <p className="mt-5 text-center text-caption text-slate-600">
           {daftarMode ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
