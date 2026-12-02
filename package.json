@@ -8,6 +8,7 @@
     "build": "vite build && node scripts/salin-server.cjs",
     "build:web": "vite build",
     "optimasi": "node scripts/optimasi-aset.mjs && node scripts/optimasi-produk.mjs",
+    "splash": "node scripts/buat-splash.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -196,3 +196,35 @@ npm run build
 
 Hasil uji: 21/21 pemeriksaan aset dan rute lulus, 30/30 pemeriksaan UI mobile
 lulus, tanpa galat konsol.
+
+## PWA: memasang Estafet di ponsel
+
+Estafet bisa dipasang sebagai aplikasi dari browser, tanpa Play Store atau App Store.
+
+| Berkas | Isi |
+| --- | --- |
+| `public/manifest.webmanifest` | `id`, `display: standalone`, ikon 192/512 + maskable, dua screenshot, shortcut Jual & Pesanan |
+| `public/sw.js` | Cache offline; versi cache harus dinaikkan setiap ada perubahan aset |
+| `public/splash/` | 5 gambar pembuka iOS (dibuat dengan `npm run splash`) |
+| `src/lib/pwa.js` | Menangkap `beforeinstallprompt` paling awal, plus deteksi iOS/Safari dan status terpasang |
+| `src/components/InstallApp.jsx` | Kartu ajakan di beranda ponsel + tombol "Instal aplikasi" di sidebar desktop |
+
+**Cara kerja tombolnya:**
+
+- Android/Chrome/Edge — memakai dialog bawaan browser lewat `beforeinstallprompt`.
+  Event ini hanya datang sekali dan sering sebelum React siap, karena itu
+  penangkapnya dipasang di `main.jsx`, bukan di dalam komponen.
+- iOS — Safari tidak punya API tersebut, jadi yang muncul adalah panduan
+  "Bagikan → Tambah ke Layar Utama". Pemasangan di iOS **hanya bisa dari Safari**;
+  Chrome/Firefox di iPhone memakai WebKit tetapi tidak menyediakan menunya.
+- Sudah terpasang — komponen tidak menampilkan apa pun (`display-mode: standalone`
+  atau `navigator.standalone`).
+
+**Kalau aset berubah:** naikkan `CACHE` di `public/sw.js` (sekarang `estafet-v20`).
+Screenshot manifest diambil dari build lokal pada 390×844 dan 1280×800; kalau
+tampilan beranda berubah, ambil ulang supaya dialog pemasangan tidak menampilkan
+versi lama.
+
+**Batasan yang perlu diketahui:** PWA tidak muncul di App Store/Play Store,
+tidak bisa push notification di iOS di bawah 16.4, dan data bisa dibersihkan
+sistem bila penyimpanan perangkat menipis.

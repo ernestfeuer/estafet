@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import Page from '../components/Page.jsx'
 import BannerCarousel from '../components/BannerCarousel.jsx'
+import InstallApp from '../components/InstallApp.jsx'
 import TopBar from '../components/TopBar.jsx'
 import ItemCard from '../components/ItemCard.jsx'
 import FilterSheet from '../components/FilterSheet.jsx'
@@ -78,6 +79,8 @@ export default function Home() {
       <TopBar />
 
       <BannerCarousel />
+
+      <InstallApp />
 
       <div className="mt-4 flex h-[52px] items-center rounded-chip bg-surface shadow-float lg:mt-6 lg:h-14 lg:max-w-[680px]">
         <Search size={20} strokeWidth={2} className="ml-4 shrink-0 text-text-muted" />

@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "Estafet — barang tidak dibuang, tapi diestafetkan",
   "short_name": "Estafet",
   "description": "Pasar barang bekas mahasiswa: estafetkan barang kos dan buku kuliahmu ke adik tingkat.",
@@ -7,10 +8,15 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#F7F9EE",
   "theme_color": "#14301A",
   "categories": ["shopping", "education"],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -29,6 +35,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/beranda-390.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Beranda Estafet di ponsel"
+    },
+    {
+      "src": "/screenshots/beranda-1280.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Beranda Estafet di desktop"
     }
   ],
   "shortcuts": [

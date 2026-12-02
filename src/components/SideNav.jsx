@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import LogoHorizontal from './LogoHorizontal.jsx'
 import SmartImage from './SmartImage.jsx'
+import InstallApp from './InstallApp.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { formatRating } from '../utils/format.js'
 
@@ -132,6 +133,8 @@ export default function SideNav() {
         <Plus size={20} strokeWidth={2.4} />
         Jual Barang
       </NavLink>
+
+      <InstallApp variant="nav" />
 
       <div className="mt-auto flex items-center gap-2 rounded-control bg-white/50 p-3">
         <NavLink to="/profil" className="flex min-w-0 flex-1 items-center gap-3">

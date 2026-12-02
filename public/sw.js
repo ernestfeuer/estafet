@@ -5,7 +5,7 @@
 // - Berkas statis sesama asal: pakai cache dulu, lalu perbarui di latar.
 // - Permintaan lintas asal (font Google): dibiarkan lewat jaringan.
 
-const CACHE = 'estafet-v19'
+const CACHE = 'estafet-v20'
 
 const SHELL = [
   '/',
