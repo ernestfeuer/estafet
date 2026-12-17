@@ -73,7 +73,7 @@ function AccountData({ children, authUser, sessionFailed }) {
   const [threads, setThreads] = useState(demo ? dummyThreads : [])
   const [messages, setMessages] = useState(demo ? dummyMessages : [])
   const [notifikasi, setNotifikasi] = useState([])
-  const [favorites, setFavorites] = useState(demo ? ['i5'] : [])
+  const [favorites, setFavorites] = useState(demo ? ['i7'] : [])
   const [toasts, setToasts] = useState([])
   const [nowTick, setNowTick] = useState(() => Date.now())
   const loadVersion = useRef(0)

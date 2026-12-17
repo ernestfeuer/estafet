@@ -36,7 +36,7 @@ Untuk deploy ke Vercel (termasuk pemasangan domain `estafetspace.web.id`), lihat
 
 ```
 public/
-  produk/                  17 foto produk (800x800 JPEG), satu per barang
+  produk/                  30 foto katalog asli dan aset prototipe lama
 design/
   tokens.json              token warna, tipografi, radius, jarak, bayangan (Tokens Studio)
   HANDOFF.md               spesifikasi desain untuk membangun ulang di Figma
@@ -48,7 +48,8 @@ screenshots/
   00-*-contact-sheet.png  ringkasan visual
 src/
   main.jsx, App.jsx, index.css
-  data/dummy.js             5 mahasiswa kampus Makassar (UNM, Unhas, UIN Alauddin, Unismuh), 12 barang, 5 buku, 4 permintaan, 3 transaksi, ulasan, mitra donasi
+  data/katalogDemo.js       18 barang nonbuku dan 12 buku sesuai katalog SQL 004, 013 dan 014
+  data/dummy.js             5 mahasiswa kampus Makassar (UNM, Unhas, UIN Alauddin, Unismuh), 4 permintaan, 3 transaksi, ulasan, mitra donasi
   utils/suggestPrice.js     aturan harga disarankan
   utils/format.js           format Rupiah, jarak, rating
   context/AppContext.jsx    state bersama dan aksi-aksi
@@ -125,7 +126,7 @@ Acuan tampilan: **`DESIGN_v2.md`** (Lime dan Hijau Hutan), menggantikan `DESIGN.
 - **Bentuk:** kartu 20 px, foto 16 px, banner dan foto besar 24 px, miniatur 12 px, tombol/input/chip bulat penuh. Tombol dan input tinggi 52 px. Kartu memakai garis, bukan bayangan — **kecuali** rel samping desktop (revisi 2026-11-28 mengikuti referensi `design/reference/`): menu aktif berupa pil putih dengan bayangan halus token `shadow-pill`, panel memakai `frame #EEF2E2`, dan badge Pesanan `rounded-badge` warna forest.
 - **Layout:** responsif. Ponsel: lebar maksimal 480 px dengan navigasi pil melayang di bawah. Desktop (≥ 1024 px): rel samping 260 px berisi logo, menu, tombol Jual, dan kartu pengguna; kanvas 960–1180 px sesuai halaman. Kisi barang 2 kolom di ponsel, 3 kolom ≥ 768 px, 4 kolom ≥ 1280 px. Detail dan Jual memakai dua kolom di desktop (foto di kiri, isi di kanan).
 - **Navigasi:** pil putih melayang 64 px (maksimal 440 px, 16 px dari bawah). Menu aktif berupa pil `lime-tint` dengan ikon dan label; menu tidak aktif hanya ikon. Navigasi disembunyikan di **Detail barang** dan **Jual barang** karena keduanya punya bar tombol melayang sendiri.
-- **Gambar barang:** foto produk asli di `public/produk/<id>.jpg` (17 foto, 800 × 800 JPEG, dibuat khusus untuk prototype ini). Kalau pengguna mengunggah foto sendiri di form Jual, foto itu yang dipakai. Kalau foto gagal dimuat, `ProductImage` otomatis kembali ke ilustrasi SVG di `src/components/ProductIllustration.jsx`.
+- **Gambar barang:** demo menggunakan 30 foto asli dari folder public/produk. Mode Supabase mengambil URL dari tabel item_photos. Kalau pengguna mengunggah foto sendiri di form Jual, foto itu yang dipakai. Kalau foto gagal dimuat, `ProductImage` otomatis kembali ke ilustrasi SVG di `src/components/ProductIllustration.jsx`.
 - **Navigasi bawah:** lima slot sama lebar (Beranda, Dicari, Jual, Pesanan, Profil) supaya jarak antar ikon rata. Tombol Jual berupa lingkaran lime 48 px sebaris dengan ikon lain, dan menu aktif ditandai pil `lime-tint` di belakang ikonnya.
 - Font Plus Jakarta Sans (Google Fonts), cadangan `system-ui`.
 

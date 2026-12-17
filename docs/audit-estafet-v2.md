@@ -51,9 +51,9 @@ Tidak ada migrasi, perubahan DNS, push Git, atau deployment dalam tahap ini.
 
 | Halaman | Alur yang dapat dicoba |
 | --- | --- |
-| [Kipas contoh](http://127.0.0.1:5187/barang/i1) | Pilih foto kekurangan, perbesar dan gunakan zoom. Tutup dengan Escape. Tanya membuka chat. Pesan menampilkan ringkasan dan meminta konfirmasi sebelum menahan barang. |
+| [Kipas contoh](http://127.0.0.1:5187/barang/i1) | Perbesar foto depan dan gunakan zoom. Tutup dengan Escape. Tanya membuka chat. Pesan menampilkan ringkasan dan meminta konfirmasi sebelum menahan barang. |
 | [Pesanan pembeli](http://127.0.0.1:5187/pesanan?tab=dibeli) | Cek tahapan serah terima, lokasi dan batas waktu. Pembayaran tetap simulasi. Pembatalan memerlukan konfirmasi. |
-| [Pesanan penjual](http://127.0.0.1:5187/pesanan?tab=dijual) | Buka chat pembeli rice cooker. Transaksi kursi yang selesai dapat diberi ulasan meskipun pembeli sudah mengulas penjual. |
+| [Pesanan penjual](http://127.0.0.1:5187/pesanan?tab=dijual) | Buka chat pembeli rice cooker. Transaksi lampu yang selesai dapat diberi ulasan meskipun pembeli sudah mengulas penjual. |
 | [Profil](http://127.0.0.1:5187/profil) | Cek jumlah pesanan aktif per peran dan pesan belum dibaca. Buka tab terkait, favorit, atau barang milik sendiri. |
 
 ### Perubahan pada data
@@ -90,3 +90,9 @@ Jalankan npm run test:admin untuk uji terpisah di port 5193, atau npm test untuk
 Build web tahap ketiga berhasil memproses 1.683 modul ke .smoke/build-tahap3. Lingkungan uji belum membuktikan izin aktual di Storage, batas baris server, relasi PostgREST, OAuth Google, atau pengiriman Realtime antarakun. Periksa semuanya dengan akun berbeda di staging. Uji khusus bahwa mahasiswa lain tidak bisa membaca foto KTM milik pemohon dan bahwa admin yang dinonaktifkan kehilangan akses di server.
 
 Menutup pratinjau tidak menghapus foto di Storage. Tahap ini tidak memasang mekanisme retensi atau pembersihan unggahan lama. Sebelum publikasi, pengelola perlu meninjau kembali teks privasi dan ketentuan, menentukan masa simpan, menyiapkan kontak untuk permintaan data, dan menguji prosedur penghapusan termasuk berkas yang tidak lagi terkait pengajuan.
+
+## Katalog demo dengan foto asli
+
+Pada 17 Desember 2026, katalog demo disesuaikan dengan skrip 004, 013 dan 014 pada branch master GitHub ernestfeuer/estafet. Daftar di src/data/katalogDemo.js berisi 18 barang nonbuku dan 12 buku. Seluruh 30 pasangan judul dan URL foto depan cocok dengan hasil pembacaan API publik proyek yang dikonfigurasi aplikasi. Pemeriksaan API publik ini terpisah dari otorisasi MCP.
+
+Demo tetap berjalan tanpa jaringan eksternal dan memakai ID lokal. Status pesanan dan favorit dipertahankan sebagai simulasi. Tiap barang demo memiliki satu foto asli. Untuk mencoba galeri beberapa sudut, buat iklan demo dengan tiga foto. Pengujian katalog mencocokkan 30 jalur dengan SQL, memeriksa bahwa setiap gambar dapat dimuat, dan menguji navigasi galeri setelah unggahan simulasi.
