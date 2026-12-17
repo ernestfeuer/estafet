@@ -129,11 +129,11 @@ export default function TopBar({ children }) {
                   type="button"
                   onClick={() => {
                     setBuka(false)
-                    navigate('/pesanan')
+                    navigate('/pesanan?tab=chat')
                   }}
                   className="mt-2 w-full rounded-control bg-forest px-3 py-2 text-caption font-semibold text-white"
                 >
-                  Buka {jumlahBelumDibaca} chat belum dibaca
+                  Buka {jumlahBelumDibaca} pesan belum dibaca
                 </button>
               )}
             </div>

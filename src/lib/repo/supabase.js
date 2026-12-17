@@ -2,6 +2,7 @@
 // Metodenya sama persis dengan adapter memori (lihat index.js), jadi layar
 // tidak berubah. Semua tulisan lewat RPC atau tabel yang sudah dijaga RLS.
 
+import { formatWaktu } from '../../utils/format.js'
 import { supabase } from '../supabaseClient.js'
 import { penahananKedaluwarsa, transaksiAktif, hitungFotoLengkap } from './aturan.js'
 
@@ -205,7 +206,7 @@ function petaUlasan(row) {
     fromUserId: row.from_user_id,
     skor: row.skor,
     komentar: row.komentar,
-    waktu: 'Baru saja',
+    waktu: formatWaktu(ms(row.dibuat_pada)),
   }
 }
 
@@ -297,6 +298,7 @@ async function muatSemua() {
 }
 
 async function unggahFoto(userId, itemId, fotoFile) {
+  const foto = []
   for (const [slot, file] of Object.entries(fotoFile || {})) {
     if (!(file instanceof Blob)) continue
     const jalur = `${userId}/${itemId}/${slot}.jpg`
@@ -305,12 +307,11 @@ async function unggahFoto(userId, itemId, fotoFile) {
       .upload(jalur, file, { upsert: true, contentType: file.type || 'image/jpeg' })
     if (error) throw new Error(error.message)
     const { data } = supabase.storage.from('item-photos').getPublicUrl(jalur)
-    await periksa(
-      supabase
-        .from('item_photos')
-        .upsert({ item_id: itemId, slot, url: data.publicUrl }, { onConflict: 'item_id,slot' })
-    )
+    foto.push({ item_id: itemId, slot, url: data.publicUrl })
   }
+  // Iklan baru selalu memiliki id baru. Catat semua slot dalam satu INSERT.
+  if (foto.length) periksa(await supabase.from('item_photos').insert(foto))
+  return petaFoto(foto)
 }
 
 export const repoSupabase = {
@@ -743,9 +744,9 @@ export const repoSupabase = {
     }
     try {
       const baris = periksa(await supabase.from('items').insert(kolom).select().single())
-      await unggahFoto(userId, baris.id, fotoFile)
+      const foto = await unggahFoto(userId, baris.id, fotoFile)
       const tayang = periksa(await supabase.rpc('publish_item', { p_item: baris.id }))
-      return berhasil(petaItem(tayang, {}))
+      return berhasil(petaItem(tayang, foto))
     } catch (error) {
       return gagal('GAGAL_TAYANG', error.message)
     }
@@ -812,7 +813,16 @@ export const repoSupabase = {
   transaksiAktif,
   hitungFotoLengkap,
 
-  async tanya({ itemId, userId }) {
+  async ambilThread(id) {
+    try {
+      const row = periksa(await supabase.from('threads').select('*').eq('id', id).single())
+      return berhasil(petaThread(row))
+    } catch (error) {
+      return gagal('GAGAL_CHAT', error.message)
+    }
+  },
+
+  async tanya({ itemId }) {
     try {
       const row = periksa(await supabase.rpc('start_inquiry', { p_item: itemId }))
       return berhasil(petaThread(row))
@@ -830,7 +840,6 @@ export const repoSupabase = {
           .select()
           .single()
       )
-      await periksa(supabase.from('threads').update({ diperbarui_pada: new Date() }).eq('id', threadId))
       return berhasil(petaPesan(row))
     } catch (error) {
       return gagal('GAGAL_KIRIM', error.message)
@@ -839,7 +848,7 @@ export const repoSupabase = {
 
   async tandaiDibaca({ threadId }) {
     try {
-      await periksa(supabase.rpc('mark_thread_read', { p_thread: threadId }))
+      periksa(await supabase.rpc('mark_thread_read', { p_thread: threadId }))
       return berhasil(true)
     } catch (error) {
       return gagal('GAGAL_BACA', error.message)
@@ -849,13 +858,20 @@ export const repoSupabase = {
   // Langganan pesan baru lewat Supabase Realtime. RLS tetap berlaku:
   // pengguna hanya menerima pesan pada thread tempat ia berpartisipasi.
   // Kembalikan fungsi berhenti untuk dipakai pada cleanup useEffect.
-  langgananPesan(tangkap) {
+  langgananPesan(tangkap, dibaca) {
     const saluran = supabase
       .channel('pesan-masuk')
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
         (payload) => tangkap(petaPesan(payload.new))
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages' },
+        ({ new: row }) => {
+          if (row.dibaca) dibaca(row.id)
+        }
       )
       .subscribe()
     return () => {
@@ -866,10 +882,10 @@ export const repoSupabase = {
   async favorit({ itemId, aktif, userId }) {
     try {
       if (aktif) {
-        await periksa(supabase.from('favorites').insert({ user_id: userId, item_id: itemId }))
+        periksa(await supabase.from('favorites').insert({ user_id: userId, item_id: itemId }))
       } else {
-        await periksa(
-          supabase.from('favorites').delete().eq('user_id', userId).eq('item_id', itemId)
+        periksa(
+          await supabase.from('favorites').delete().eq('user_id', userId).eq('item_id', itemId)
         )
       }
       return berhasil(true)
@@ -917,7 +933,7 @@ export const repoSupabase = {
     }
     if (Object.keys(kolom).length === 0) return berhasil(true)
     try {
-      await periksa(supabase.from('items').update(kolom).eq('id', itemId))
+      periksa(await supabase.from('items').update(kolom).eq('id', itemId).select('id').single())
       return berhasil(true)
     } catch (error) {
       return gagal('GAGAL_UBAH', error.message)
@@ -926,8 +942,7 @@ export const repoSupabase = {
 
   async hapusBarang({ itemId }) {
     try {
-      const { error } = await supabase.from('items').delete().eq('id', itemId)
-      if (error) return gagal('GAGAL_HAPUS', error.message)
+      periksa(await supabase.from('items').delete().eq('id', itemId).select('id').single())
       return berhasil(true)
     } catch (error) {
       return gagal('GAGAL_HAPUS', error.message)

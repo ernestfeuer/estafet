@@ -44,3 +44,28 @@ Tidak ada migrasi, perubahan DNS, push Git, atau deployment dalam tahap ini.
 - Chromium lulus pada lebar 320, 390, 1024 dan 1366 piksel. Pengujian mencakup pencarian kosong, pembatalan filter, batas jarak, pengurutan harga, favorit, navigasi kembali dari detail, dan lebar halaman.
 - Mode demo berhasil memasang iklan dengan tiga foto dan jarak 725 m. Nilai negatif ditolak dan nol diterima. Pencatatan donasi diuji dengan pembatalan dan konfirmasi.
 - Simulasi empat respons API publik yang ditolak menampilkan tombol Coba lagi tanpa kartu contoh. Setelah respons normal dikembalikan, katalog dapat dibuka kembali.
+
+## Tahap kedua · Detail, chat, pesanan dan profil
+
+17 Desember 2026. Perubahan ada di branch yang sama. Gunakan akun demo bawaan untuk mencoba skenario berikut.
+
+| Halaman | Alur yang dapat dicoba |
+| --- | --- |
+| [Kipas contoh](http://127.0.0.1:5187/barang/i1) | Pilih foto kekurangan, perbesar dan gunakan zoom. Tutup dengan Escape. Tanya membuka chat. Pesan menampilkan ringkasan dan meminta konfirmasi sebelum menahan barang. |
+| [Pesanan pembeli](http://127.0.0.1:5187/pesanan?tab=dibeli) | Cek tahapan serah terima, lokasi dan batas waktu. Pembayaran tetap simulasi. Pembatalan memerlukan konfirmasi. |
+| [Pesanan penjual](http://127.0.0.1:5187/pesanan?tab=dijual) | Buka chat pembeli rice cooker. Transaksi kursi yang selesai dapat diberi ulasan meskipun pembeli sudah mengulas penjual. |
+| [Profil](http://127.0.0.1:5187/profil) | Cek jumlah pesanan aktif per peran dan pesan belum dibaca. Buka tab terkait, favorit, atau barang milik sendiri. |
+
+### Perubahan pada data
+
+- Adapter menunggu respons SDK untuk penulisan favorit, perubahan iklan, penandaan pesan dibaca dan pencatatan foto. Aplikasi menunggu hasil sebelum menampilkan perubahan favorit, rating, edit dan penghapusan iklan.
+- Ketiga berkas foto diunggah ke Storage. URL dicatat bersama melalui satu INSERT ke tabel item_photos sebelum publish_item dipanggil. Ini sesuai dengan hak akses di skrip 006. Jika unggahan terhenti, draf dan sebagian berkas masih bisa tertinggal. Tidak ada pembersihan otomatis dalam tahap ini.
+- Urutan chat mengikuti waktu pesan terakhir. UI menggunakan identitas lawan bicara untuk kedua peran dan memakai ID pesan agar respons REST dan peristiwa Realtime tidak menggandakan pesan. Percakapan yang baru masuk diambil berdasarkan ID jika belum ada di daftar. Tanda dibaca bergantung pada sinkronisasi Realtime.
+- Waktu ulasan diambil dari tanggal pembuatan. Status sudah mengulas mengikuti pasangan transaksi dan pemberi ulasan, sesuai batas unik pada skema lokal.
+- Font Plus Jakarta Sans dimuat bersama aplikasi. Lisensi tersedia di public/plus-jakarta-sans-license.txt.
+
+### Pemeriksaan berulang
+
+Jalankan `npm test` setelah pemasangan dependensi dan Chromium. Sediakan port lokal 5191 dan 5192. Tes SDK menggunakan fetch tiruan di Node. Tes browser memblokir permintaan eksternal dan memakai mode demo maupun API tiruan. Untuk menyimpan cuplikan layar di .smoke, jalankan `$env:ESTAFET_PREVIEW='1'; npm run test:transaksi` dalam PowerShell. Berkas ini diabaikan Git.
+
+Konektor Supabase yang tersedia tidak memiliki akses ke proyek Estafet saat diperiksa. Konfigurasi layanan produksi, migrasi terpasang, RLS aktual, pengiriman Realtime antara dua sesi, dan login Google tetap perlu diverifikasi menggunakan lingkungan uji yang sesuai. Tidak ada kredensial, isi percakapan pengguna, atau data KTM yang disalin ke pengujian.

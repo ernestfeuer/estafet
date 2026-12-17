@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Check,
-  ClipboardList,
+  MapPin,
   Clock,
   MessageCircle,
   ShoppingBag,
   Store,
   XCircle,
 } from 'lucide-react'
+import Sheet from '../components/Sheet.jsx'
+import Stepper from '../components/Stepper.jsx'
 import Page from '../components/Page.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SmartImage from '../components/SmartImage.jsx'
@@ -36,6 +38,9 @@ const TABS = [
 export default function Orders() {
   const {
     transactions,
+    transactionSteps,
+    jumlahBelumDibaca,
+    startInquiry,
     items,
     currentUser,
     reviews,
@@ -50,34 +55,33 @@ export default function Orders() {
     showToast,
   } = useApp()
 
-  const [tab, setTab] = useState('dibeli')
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.find((item) => item.key === params.get('tab'))?.key || 'dibeli'
   const [activeThread, setActiveThread] = useState(null)
-  const [chatOpen, setChatOpen] = useState(false)
-
+  const [cancelTarget, setCancelTarget] = useState(null)
+  const [pending, setPending] = useState(false)
   const getItem = (id) => items.find((item) => item.id === id)
 
-  // Percakapan yang melibatkan pengguna, terbaru di atas.
+  const summary = new Map()
+  for (const message of messages) {
+    const info = summary.get(message.threadId) || { unread: 0 }
+    if (!message.dibaca && message.senderId !== currentUser.id) info.unread++
+    if (!info.last || (message.createdAt || 0) >= (info.last.createdAt || 0)) info.last = message
+    summary.set(message.threadId, info)
+  }
+  const latest = (thread) => summary.get(thread.id)?.last?.createdAt || Number(thread.updatedAt) || 0
   const threadList = threads
     .filter((t) => t.buyerId === currentUser.id || t.sellerId === currentUser.id)
-    .slice()
-    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))
+    .sort((a, b) => latest(b) - latest(a))
 
-  const pesanTerakhir = (threadId) => {
-    const isi = messages.filter((m) => m.threadId === threadId)
-    return isi.length > 0 ? isi[isi.length - 1] : null
-  }
-
-  const belumDibaca = (threadId) =>
-    messages.filter(
-      (m) =>
-        m.threadId === threadId &&
-        m.senderId !== currentUser.id &&
-        m.dibaca === false
-    ).length
-
-  const bukaChat = (thread) => {
-    setActiveThread(thread)
-    setChatOpen(true)
+  const run = async (transaction, action) => {
+    if (pending) return
+    setPending(true)
+    try {
+      await action(transaction)
+    } finally {
+      setPending(false)
+    }
   }
 
   const list = transactions.filter((transaction) => {
@@ -138,36 +142,31 @@ export default function Orders() {
 
   const onCancel = async (transaction) => {
     const updated = await cancelTransaction(transaction.id, currentUser.id)
-    if (updated) showToast('Pesanan dibatalkan')
+    setCancelTarget(null)
+    showToast(updated ? 'Pesanan dibatalkan' : 'Pesanan belum bisa dibatalkan. Periksa status terbaru.')
   }
 
-  const onSubmitRating = (transaction, item, rating) => {
+  const onSubmitRating = async (transaction, item, rating) => {
     const targetId = tab === 'dibeli' ? item.sellerId : transaction.buyerId
-    addReview({
+    const saved = await addReview({
       transactionId: transaction.id,
       toUserId: targetId,
       fromUserId: currentUser.id,
       skor: rating.skor,
       komentar: rating.komentar,
     })
-    showToast('Barangmu sudah diestafetkan!')
+    if (saved) showToast('Terima kasih atas ulasanmu.')
+    return saved
   }
 
   return (
     <Page width="medium">
-      <header className="flex items-center gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
-          <ClipboardList size={24} strokeWidth={2} />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-title text-forest">Pesanan</h1>
-          <p className="mt-0.5 text-body text-text-muted">
-            Pantau proses serah-terima barangmu.
-          </p>
-        </div>
+      <header>
+        <h1 className="text-title text-forest">Pesanan</h1>
+        <p className="mt-1 text-body text-text-muted">Atur pertemuan dan pantau serah terima barang.</p>
       </header>
 
-      <div className="mt-4 flex gap-2 rounded-chip border border-border bg-surface p-1 lg:max-w-[420px]">
+      <div className="mt-4 flex gap-1 rounded-chip border border-border bg-surface p-1 lg:max-w-[480px]">
         {TABS.map((item) => {
           const Icon = item.icon
           const active = tab === item.key
@@ -175,13 +174,20 @@ export default function Orders() {
             <button
               key={item.key}
               type="button"
-              onClick={() => setTab(item.key)}
+              aria-label={item.label}
+              aria-pressed={active}
+              onClick={() => setParams({ tab: item.key }, { replace: true })}
               className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-chip text-body font-semibold transition-colors duration-150 ${
                 active ? 'bg-lime text-forest' : 'text-forest'
               }`}
             >
-              <Icon size={16} strokeWidth={2} />
+              <Icon className="hidden min-[370px]:block" size={16} />
               {item.label}
+              {item.key === 'chat' && jumlahBelumDibaca > 0 && (
+                <span className="rounded-chip bg-forest px-1.5 text-caption text-white">
+                  {jumlahBelumDibaca > 99 ? '99+' : jumlahBelumDibaca}
+                </span>
+              )}
             </button>
           )
         })}
@@ -208,17 +214,17 @@ export default function Orders() {
                 thread.buyerId === currentUser.id ? thread.sellerId : thread.buyerId
               const orang = getUser(lawan)
               const item = getItem(thread.itemId)
-              const terakhir = pesanTerakhir(thread.id)
-              const belum = belumDibaca(thread.id)
+              const { last: terakhir, unread: belum } = summary.get(thread.id) || { unread: 0 }
 
               return (
                 <button
                   key={thread.id}
                   type="button"
-                  onClick={() => bukaChat(thread)}
-                  className="card flex items-center gap-3 p-3 text-left transition-colors duration-150 hover:bg-lime-tint"
+                  onClick={() => setActiveThread(thread)}
+                  className="card flex min-w-0 items-center gap-3 p-3 text-left transition-colors duration-150 hover:bg-lime-tint"
                 >
                   <SmartImage
+                    src={orang?.fotoUrl}
                     avatar={orang?.avatar}
                     alt={orang?.nama || 'Mahasiswa'}
                     className="h-11 w-11 shrink-0 rounded-chip"
@@ -228,6 +234,7 @@ export default function Orders() {
                       <p className="truncate text-card text-forest">
                         {orang ? orang.nama : 'Mahasiswa'}
                       </p>
+                      <span className="ml-auto shrink-0 text-caption text-text-muted">{terakhir?.waktu}</span>
                       {belum > 0 && (
                         <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-chip bg-lime px-1.5 text-caption font-bold text-forest">
                           {belum}
@@ -238,7 +245,7 @@ export default function Orders() {
                       {item ? item.nama : 'Barang'}
                     </p>
                     <p className="mt-0.5 truncate text-caption text-text-muted">
-                      {terakhir ? terakhir.teks : 'Belum ada pesan'}
+                      {terakhir?.senderId === currentUser.id && 'Kamu · '}{terakhir ? terakhir.teks : 'Belum ada pesan'}
                     </p>
                   </div>
                 </button>
@@ -251,26 +258,28 @@ export default function Orders() {
           <EmptyState
             art="box"
             title="Belum ada pesanan di tab ini"
-            description="Yuk cari barang dulu."
+            description={tab === 'dibeli' ? 'Temukan barang yang kamu butuhkan.' : 'Pasang iklan agar pembeli bisa menemukan barangmu.'}
             action={
               <Link to={tab === 'dibeli' ? '/' : '/jual'} className="btn-primary">
-                Cari Barang
+                {tab === 'dibeli' ? 'Cari Barang' : 'Jual Barang'}
               </Link>
             }
           />
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4">
+        <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
           {list.map((transaction) => {
             const item = getItem(transaction.itemId)
-            const reviewed = reviews.some((r) => r.transactionId === transaction.id)
+            const reviewed = reviews.some((r) => r.transactionId === transaction.id && r.fromUserId === currentUser.id)
+            const conversation = threadList.find((t) => t.itemId === item.id && t.buyerId === transaction.buyerId)
+            const step = transactionSteps.indexOf(transaction.status)
             const nextLabel = aksiBerikut(transaction)
             const menunggu = pesanMenunggu(transaction)
             const bayar = statusBayar(transaction)
             const perluQr =
               tab === 'dibeli' &&
               ['Kesepakatan', 'Bertemu'].includes(transaction.status) &&
-              bayar !== 'lunas'
+              bayar === 'belum'
             const tungguKonfirmasi =
               tab === 'dijual' &&
               bayar === 'menunggu' &&
@@ -290,17 +299,15 @@ export default function Orders() {
             const counterpart = getUser(counterpartId)
 
             return (
-              <article key={transaction.id} className="card overflow-hidden">
+              <article key={transaction.id} className="card min-w-0 overflow-hidden p-1">
                 <div className="flex gap-3 p-3">
-                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-thumb bg-lime-tint">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-thumb bg-lime-tint">
                     <ProductImage item={item} className="h-full w-full" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    {/* tautan teks inline: line-clamp-2 memasang overflow-hidden,
-                        jadi area sentuh tidak bisa diperluas lewat pseudo-elemen */}
                     <Link
                       to={`/barang/${item.id}`}
-                      className="line-clamp-2 text-card text-forest"
+                      className="line-clamp-2 break-words text-card text-forest hover:underline"
                     >
                       {item.nama}
                     </Link>
@@ -308,7 +315,7 @@ export default function Orders() {
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <StatusChip status={transaction.status} />
                       <span className="text-caption font-semibold text-text-muted">
-                        {labelBayar(transaction)}
+                        {transaction.status !== 'Dibatalkan' && labelBayar(transaction)}
                       </span>
                       <span className="text-caption text-text-muted">
                         {formatWaktu(transaction.waktu)}
@@ -316,28 +323,50 @@ export default function Orders() {
                       {sisaJam !== null && (
                         <span className="inline-flex items-center gap-1 text-caption font-semibold text-warning">
                           <Clock size={12} strokeWidth={2} />
-                          Ditahan {sisaJam} jam
+                          Sisa waktu hingga {sisaJam} jam
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 border-t border-border px-3 py-2.5">
+                {step >= 0 && (
+                  <div className="mx-3 border-y border-border py-4">
+                    <Stepper steps={transactionSteps} currentIndex={step} />
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 px-3 py-3">
                   <SmartImage
+                    src={counterpart?.fotoUrl}
                     avatar={counterpart?.avatar}
                     alt={counterpart?.nama || 'Mahasiswa'}
-                    className="h-7 w-7 rounded-chip"
+                    className="h-10 w-10 shrink-0 rounded-chip"
                   />
-                  <span className="min-w-0 flex-1 truncate text-caption text-text-muted">
-                    {tab === 'dibeli' ? 'Penjual' : 'Pembeli'}:{' '}
-                    <span className="font-semibold text-text">
-                      {counterpart ? counterpart.nama : 'Mahasiswa'}
-                    </span>
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-caption text-text-muted">{tab === 'dibeli' ? 'Penjual' : 'Pembeli'}</p>
+                    <p className="truncate text-card text-forest">{counterpart?.nama || 'Mahasiswa'}</p>
+                  </div>
+                  {(conversation || tab === 'dibeli') && (
+                    <button type="button" className="btn-dark" disabled={pending}
+                      onClick={() => run(transaction, async () => {
+                        const thread = conversation || await startInquiry(item.id)
+                        if (thread) setActiveThread(thread)
+                      })}>
+                      <MessageCircle size={16} /> Chat
+                    </button>
+                  )}
                 </div>
 
                 <div className="space-y-2 px-3 pb-3">
+                  {step >= 0 && transaction.status !== 'Selesai' && (
+                    <p className="flex items-center gap-2 pb-1 text-body text-text-muted">
+                      <MapPin size={17} /> {item.lokasiSerahTerima}
+                    </p>
+                  )}
+                  {tab === 'dibeli' && bayar === 'menunggu' && step === 0 && (
+                    <p className="rounded-photo bg-lime-tint p-3 text-body">Simulasi tercatat. Tunggu konfirmasi penjual sebelum melanjutkan.</p>
+                  )}
                   {menunggu && (
                     <p className="rounded-photo bg-cream px-3 py-2 text-caption text-text-muted">
                       {menunggu}
@@ -356,18 +385,16 @@ export default function Orders() {
                   {perluQr && (
                     <div className="rounded-photo border border-border bg-lime-tint p-3">
                       <p className="mb-2 text-caption font-semibold text-forest">
-                        Bayar lewat QRIS
+                        Simulasi pembayaran QRIS
                       </p>
                       <PaymentQr harga={item.harga} />
                       <button
                         type="button"
-                        onClick={() => onBayar(transaction)}
-                        disabled={bayar === 'menunggu'}
+                        onClick={() => run(transaction, onBayar)}
+                        disabled={pending}
                         className="btn-primary mt-2 w-full disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {bayar === 'menunggu'
-                          ? 'Menunggu konfirmasi penjual'
-                          : 'Saya sudah bayar'}
+                        Tandai sudah bayar (simulasi)
                       </button>
                     </div>
                   )}
@@ -375,35 +402,31 @@ export default function Orders() {
                   {tungguKonfirmasi && (
                     <div className="rounded-photo bg-warning-bg p-3">
                       <p className="text-caption font-semibold text-warning">
-                        Pembeli menandai sudah bayar. Periksa bukti lalu konfirmasi.
+                        Pembeli menandai simulasi pembayaran. Tidak ada dana yang ditransfer.
                       </p>
                       <button
                         type="button"
-                        onClick={() => onKonfirmasiBayar(transaction)}
+                        disabled={pending}
+                        onClick={() => run(transaction, onKonfirmasiBayar)}
                         className="btn-primary mt-2 w-full"
                       >
-                        Konfirmasi pembayaran
+                        Konfirmasi simulasi
                       </button>
                     </div>
                   )}
 
                   {tab === 'dijual' && transaction.status !== 'Dibatalkan' && (
                     <p className="rounded-photo bg-cream px-3 py-2 text-caption text-text-muted">
-                      Kamu terima {formatPrice(terimaPenjual(item.harga))} setelah
+                      Perkiraan hasil penjualan {formatPrice(terimaPenjual(item.harga))} setelah
                       komisi simulasi {Math.round(KOMISI_SIMULASI * 100)}%.
                     </p>
                   )}
 
-                  {nextLabel && (
+                  {nextLabel && bisaLanjut && (
                     <button
                       type="button"
-                      onClick={() => onAdvance(transaction)}
-                      disabled={!bisaLanjut}
-                      title={
-                        bisaLanjut
-                          ? undefined
-                          : 'Selesaikan pembayaran QR dulu'
-                      }
+                      onClick={() => run(transaction, onAdvance)}
+                      disabled={pending}
                       className="btn-primary disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {nextLabel}
@@ -414,8 +437,9 @@ export default function Orders() {
                   {['Kesepakatan', 'Bertemu'].includes(transaction.status) && (
                     <button
                       type="button"
-                      onClick={() => onCancel(transaction)}
-                      className="btn-secondary w-full"
+                      disabled={pending}
+                      onClick={() => setCancelTarget(transaction)}
+                      className="btn-text w-full text-danger"
                     >
                       <XCircle size={18} strokeWidth={2} />
                       Batalkan pesanan
@@ -442,10 +466,23 @@ export default function Orders() {
         </div>
       )}
 
+      <Sheet open={Boolean(cancelTarget)} onClose={() => !pending && setCancelTarget(null)}
+        title="Batalkan pesanan?">
+        <p className="text-body text-text-muted">
+          Pesanan {getItem(cancelTarget?.itemId)?.nama} akan dibatalkan dan barang bisa dipesan kembali.
+        </p>
+        <button className="btn-primary mt-4" disabled={pending} onClick={() => setCancelTarget(null)}>
+          Kembali ke pesanan
+        </button>
+        <button className="btn-text mt-2 w-full text-danger" disabled={pending}
+          onClick={() => run(cancelTarget, onCancel)}>
+          Ya, batalkan pesanan
+        </button>
+      </Sheet>
       <ChatSheet
-        open={chatOpen}
+        open={Boolean(activeThread)}
         thread={activeThread}
-        onClose={() => setChatOpen(false)}
+        onClose={() => setActiveThread(null)}
       />
     </Page>
   )

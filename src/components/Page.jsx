@@ -1,3 +1,9 @@
+import { useLayoutEffect } from 'react'
+import { useLocation, useNavigationType } from 'react-router-dom'
+
+// Simpan posisi per entri riwayat, termasuk katalog dengan filter aktif.
+const positions = new Map()
+
 /**
  * Lebar halaman:
  * - ponsel: 480 px (bingkai penuh)
@@ -20,6 +26,18 @@ export default function Page({
   className = '',
   children,
 }) {
+  const { key } = useLocation()
+  const action = useNavigationType()
+  useLayoutEffect(() => {
+    if (action !== 'REPLACE') {
+      window.scrollTo(0, action === 'POP' ? positions.get(key) || 0 : 0)
+    }
+    return () => {
+      positions.set(key, window.scrollY)
+      if (positions.size > 50) positions.delete(positions.keys().next().value)
+    }
+  }, [key, action])
+
   const padding = bare
     ? 'pb-8 lg:pb-16'
     : withBar

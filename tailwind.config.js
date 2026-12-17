@@ -33,7 +33,7 @@ export default {
         error: '#B42318',
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans Variable"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         card: '20px',

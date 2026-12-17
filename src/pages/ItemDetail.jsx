@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -19,9 +19,8 @@ import {
 } from 'lucide-react'
 import Page from '../components/Page.jsx'
 import SmartImage from '../components/SmartImage.jsx'
-import ProductImage from '../components/ProductImage.jsx'
-import Stepper from '../components/Stepper.jsx'
-import StatusChip from '../components/StatusChip.jsx'
+import ProductGallery from '../components/ProductGallery.jsx'
+import Sheet from '../components/Sheet.jsx'
 import ChatSheet from '../components/ChatSheet.jsx'
 import { formatPrice, formatDistance, formatRating } from '../utils/format.js'
 import { useApp } from '../context/AppContext.jsx'
@@ -35,7 +34,6 @@ export default function ItemDetail() {
     favorites,
     toggleFavorite,
     transactions,
-    transactionSteps,
     createOrder,
     startInquiry,
     showToast,
@@ -44,7 +42,8 @@ export default function ItemDetail() {
     laporkan,
   } = useApp()
 
-  const [chatOpen, setChatOpen] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [pending, setPending] = useState(false)
   const [activeThread, setActiveThread] = useState(null)
   const [laporkanOpen, setLaporkanOpen] = useState(false)
   const [alasanLaporan, setAlasanLaporan] = useState('')
@@ -58,6 +57,7 @@ export default function ItemDetail() {
         <p className="mt-10 text-center text-body text-text-muted">
           Barang tidak ditemukan.
         </p>
+        <Link to="/" className="btn-dark mx-auto mt-4 w-fit">Kembali ke katalog</Link>
       </Page>
     )
   }
@@ -66,27 +66,28 @@ export default function ItemDetail() {
   // Barang milik sendiri tidak bisa ditanya atau dipesan.
   const isMine = item.sellerId === currentUser.id
   const transaction = transactions.find(
-    (t) => t.itemId === item.id && t.status !== 'Dibatalkan'
+    (t) => t.itemId === item.id && !['Dibatalkan', 'Selesai'].includes(t.status)
+      && [t.buyerId, t.sellerId].includes(currentUser.id)
   )
-  const stepIndex = transaction ? transactionSteps.indexOf(transaction.status) : 0
   const hemat = item.hargaBaru > item.harga ? item.hargaBaru - item.harga : 0
 
   // "Tanya" hanya membuka chat. Tidak mengunci barang, tidak membuat transaksi.
   const onAsk = async () => {
-    if (isMine) return
+    if (isMine || pending || !butuhAuth()) return
+    setPending(true)
     const thread = await startInquiry(item.id)
-    if (!thread) {
-      showToast('Percakapan tidak bisa dibuka')
-      return
-    }
+    setPending(false)
+    if (!thread) return
     setActiveThread(thread)
-    setChatOpen(true)
   }
 
   // "Pesan" baru menahan barang 24 jam dan membuat transaksi.
   const onOrder = async () => {
-    if (isMine) return
+    if (isMine || pending) return
+    setPending(true)
     const created = await createOrder(item.id, currentUser.id)
+    setPending(false)
+    setConfirm(false)
     if (!created) {
       showToast('Barang ini sedang tidak tersedia')
       return
@@ -95,7 +96,6 @@ export default function ItemDetail() {
       showToast('Barang ini sedang dipesan pembeli lain')
       return
     }
-    showToast('Barang ditahan 24 jam. Lanjutkan di halaman Pesanan.')
     navigate('/pesanan')
   }
 
@@ -117,7 +117,7 @@ export default function ItemDetail() {
       <div className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')}
           aria-label="Kembali"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
         >
@@ -128,6 +128,7 @@ export default function ItemDetail() {
         </span>
         <button
           type="button"
+          aria-pressed={isFavorite}
           onClick={() => toggleFavorite(item.id)}
           aria-label={isFavorite ? 'Hapus dari favorit' : 'Simpan ke favorit'}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface shadow-float transition-colors duration-150 hover:bg-lime-tint"
@@ -142,24 +143,13 @@ export default function ItemDetail() {
 
       {/* Desktop: foto menempel di kiri, informasi di kanan */}
       <div className="mt-3 lg:grid lg:grid-cols-[40%_minmax(0,1fr)] lg:items-start lg:gap-6 xl:gap-10 lg:pt-2">
-        <div className="lg:sticky lg:top-8">
-          <div className="relative overflow-hidden rounded-banner bg-lime-tint">
-            <ProductImage
-              item={item}
-              className={`aspect-square w-full ${item.status === 'tersedia' ? '' : 'opacity-60'}`}
-              iconSize={40}
-            />
-            <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-              <StatusChip status={item.status} />
-              <span className="inline-flex items-center rounded-chip bg-surface px-2.5 py-1 text-caption font-semibold text-forest">
-                {item.kondisi}
-              </span>
-            </div>
-          </div>
+        <div className="lg:sticky lg:top-6">
+          <ProductGallery key={id} item={item} />
         </div>
 
-        <div>
-          <h1 className="mt-4 text-title text-forest lg:mt-0">{item.nama}</h1>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
+          <p className="mt-4 text-caption font-semibold text-text-muted lg:mt-0">{item.kategori}</p>
+          <h1 className="mt-1 text-title text-forest">{item.nama}</h1>
           <p className="mt-1 text-hero text-forest">{formatPrice(item.harga)}</p>
 
           {hemat > 0 && (
@@ -168,7 +158,34 @@ export default function ItemDetail() {
             </p>
           )}
 
-          <p className="mt-3 text-body text-forest">{item.deskripsi}</p>
+          <div className="mt-3 flex items-center gap-2 text-body text-text-muted">
+            <MapPin className="shrink-0" size={17} />
+            {item.lokasiSerahTerima} · {formatDistance(item.jarakM)} dari kampus
+          </div>
+
+          <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:mt-5 lg:max-w-none lg:translate-x-0 lg:px-0">
+            <div className="flex gap-2 rounded-bar bg-surface p-3 shadow-float lg:bg-transparent lg:p-0 lg:shadow-none">
+              {!isMine && (
+                <button type="button" onClick={onAsk} disabled={pending} className="btn-secondary flex-1 px-3">
+                  <MessageCircle size={19} /> Tanya
+                </button>
+              )}
+              {transaction || isMine ? (
+                <Link className="btn-primary flex-1 px-3 text-center"
+                  to={transaction ? '/pesanan?tab=' + (isMine ? 'dijual' : 'dibeli') : '/barang-saya'}>
+                  {transaction ? 'Lihat pesanan' : 'Kelola barang'}
+                </Link>
+              ) : (
+                <button type="button" disabled={pending || item.status !== 'tersedia'}
+                  onClick={() => butuhAuth() && setConfirm(true)} className="btn-primary flex-1 px-3">
+                  <ShoppingBag size={19} />
+                  {item.status === 'tersedia' ? 'Pesan' : 'Tidak tersedia'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <p className="mt-4 whitespace-pre-line text-body text-forest">{item.deskripsi}</p>
 
           <section className="card mt-4 p-4">
             <div className="flex items-center gap-2">
@@ -180,44 +197,23 @@ export default function ItemDetail() {
 
             {item.buktiKondisi ? (
               <>
-                <div className="mt-3 grid grid-cols-3 gap-2">
+                <p className="mt-3 text-body text-forest">
+                  <strong>Kekurangan menurut penjual</strong>
+                  <span className="mt-1 block">{item.buktiKondisi.kekurangan || 'Belum dijelaskan'}</span>
+                </p>
+                <ul className="mt-3 space-y-1.5 text-body text-text-muted">
                   {[
-                    { key: 'depan', label: 'Depan' },
-                    { key: 'detail', label: 'Detail' },
-                    { key: 'cacat', label: 'Kekurangan' },
-                  ].map(({ key, label }) => {
-                    const src = item.buktiKondisi.foto?.[key]
-                    if (!src) return null
+                    ['fungsiNormal', 'Fungsi utama normal', 'Ada fungsi yang tidak normal', 'Fungsi belum dijelaskan'],
+                    ['lengkap', 'Semua perlengkapan tersedia', 'Ada perlengkapan yang kurang', 'Kelengkapan belum dijelaskan'],
+                  ].map(([key, yes, no, missing]) => {
+                    const value = item.buktiKondisi.checklist?.[key]
                     return (
-                      <figure key={key} className="min-w-0">
-                        <img
-                          src={src}
-                          alt={`Foto ${label} barang`}
-                          className="aspect-square w-full rounded-thumb object-cover"
-                        />
-                        <figcaption className="mt-1 text-center text-caption text-text-muted">
-                          {label}
-                        </figcaption>
-                      </figure>
+                      <li key={key} className="flex items-center gap-2">
+                        {value ? <CheckCircle2 size={16} className="text-success" /> : <ShieldAlert size={16} className="text-warning" />}
+                        {value == null ? missing : value ? yes : no}
+                      </li>
                     )
                   })}
-                </div>
-                <p className="mt-2 text-caption text-text-muted">
-                  Kekurangan: {item.buktiKondisi.kekurangan || 'Tidak ada'}
-                </p>
-                <ul className="mt-2 space-y-1 text-caption text-text-muted">
-                  <li className="flex items-center gap-1.5">
-                    <CheckCircle2 size={14} strokeWidth={2} className="text-success" />
-                    {item.buktiKondisi.checklist?.fungsiNormal
-                      ? 'Fungsi utama normal'
-                      : 'Ada fungsi yang tidak normal'}
-                  </li>
-                  <li className="flex items-center gap-1.5">
-                    <CheckCircle2 size={14} strokeWidth={2} className="text-success" />
-                    {item.buktiKondisi.checklist?.lengkap
-                      ? 'Kelengkapan lengkap'
-                      : 'Ada kelengkapan yang kurang'}
-                  </li>
                   {item.buktiKondisi.checklist?.pernahDiperbaiki && (
                     <li className="flex items-center gap-1.5">
                       <ShieldAlert size={14} strokeWidth={2} className="text-warning" />
@@ -240,16 +236,6 @@ export default function ItemDetail() {
               icon={<Clock size={20} strokeWidth={2} />}
               label="Lama pemakaian"
               value={`${item.lamaPakaianBulan} bulan`}
-            />
-            <InfoRow
-              icon={<MapPin size={20} strokeWidth={2} />}
-              label="Lokasi serah-terima"
-              value={item.lokasiSerahTerima}
-            />
-            <InfoRow
-              icon={<MapPin size={20} strokeWidth={2} />}
-              label="Jarak dari kampus"
-              value={formatDistance(item.jarakM)}
             />
             {item.jurusan && (
               <InfoRow
@@ -299,7 +285,7 @@ export default function ItemDetail() {
                 <p className="mt-1 flex items-center gap-1 text-caption text-text-muted">
                   <Star size={14} strokeWidth={2} className="fill-lime text-forest" />
                   <span className="font-semibold text-forest">
-                    {formatRating(seller.rating)}
+                    {seller.rating ? formatRating(seller.rating) : 'Belum ada rating'}
                   </span>
                   <span>· {seller.jumlahTerjual} barang terjual</span>
                 </p>
@@ -348,54 +334,26 @@ export default function ItemDetail() {
             )}
           </section>
 
-          <section className="card mt-4 p-4">
-            <h2 className="text-card text-forest">Proses serah-terima</h2>
-            <p className="mb-4 mt-1 text-caption text-text-muted">
-              Tiga langkah sederhana supaya kamu dan penjual satu paham.
-            </p>
-            <Stepper
-              steps={transactionSteps}
-              currentIndex={stepIndex < 0 ? 0 : stepIndex}
-            />
-          </section>
-
-          {/* Ponsel: bar melayang di atas navigasi. Desktop: menempel di akhir kolom kanan. */}
-          <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:left-auto lg:mt-5 lg:w-full lg:max-w-none lg:translate-x-0 lg:px-0">
-            <div className="flex items-center gap-3 rounded-bar bg-surface p-3 shadow-float lg:border lg:border-border lg:p-4 lg:shadow-none">
-              <div className="hidden min-w-0 pl-1 sm:block lg:hidden xl:block">
-                <p className="text-caption text-text-muted">Harga</p>
-                <p className="text-price text-forest">{formatPrice(item.harga)}</p>
-              </div>
-              {isMine ? (
-                <p className="flex-1 rounded-control bg-cream px-3 py-3 text-center text-caption font-semibold text-text-muted">
-                  Ini barangmu sendiri
-                </p>
-              ) : (
-                <>
-                  <button type="button" onClick={onAsk} className="btn-secondary flex-1">
-                    <MessageCircle size={20} strokeWidth={2} />
-                    Tanya
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onOrder}
-                    disabled={item.status !== 'tersedia'}
-                    className="btn-primary flex-1 disabled:opacity-40"
-                  >
-                    <ShoppingBag size={20} strokeWidth={2} />
-                    {item.status === 'tersedia' ? 'Pesan' : 'Tidak tersedia'}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
         </div>
       </div>
 
+      <Sheet open={confirm} onClose={() => !pending && setConfirm(false)} title="Konfirmasi pesanan">
+        <p className="text-card [overflow-wrap:anywhere]">{item.nama} · {formatPrice(item.harga)}</p>
+        <p className="mt-2 text-body text-text-muted">
+          Barang akan ditahan untukmu selama 24 jam. Sepakati waktu dan tempat bertemu dengan penjual.
+        </p>
+        <p className="mt-3 rounded-photo bg-lime-tint p-3 text-body">
+          Pembayaran QRIS masih simulasi. Tidak ada dana yang dipindahkan melalui Estafet.
+        </p>
+        <button type="button" className="btn-primary mt-4" onClick={onOrder} disabled={pending}>
+          {pending ? 'Memesan…' : 'Pesan sekarang'}
+        </button>
+      </Sheet>
+
       <ChatSheet
-        open={chatOpen}
+        open={Boolean(activeThread)}
         thread={activeThread}
-        onClose={() => setChatOpen(false)}
+        onClose={() => setActiveThread(null)}
       />
     </Page>
   )
@@ -408,7 +366,7 @@ function InfoRow({ icon, label, value }) {
         {icon}
       </span>
       <span className="flex-1 text-body text-text-muted">{label}</span>
-      <span className="text-right text-body font-semibold text-forest">{value}</span>
+      <span className="max-w-[55%] text-right text-body font-semibold text-forest">{value}</span>
     </div>
   )
 }

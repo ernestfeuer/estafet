@@ -192,7 +192,7 @@ export const items = denganBukti(denganFoto([
     deskripsi: 'Masak nasi 2-3 porsi sekali masak. Panci dalamnya masih mulus, kabel aman.',
     jarakM: 500,
     lokasiSerahTerima: 'Kantin fakultas',
-    status: 'tersedia',
+    status: 'dipesan',
     donasiOtomatis: false,
   },
   {
@@ -327,7 +327,7 @@ export const items = denganBukti(denganFoto([
     deskripsi: 'Kursi lipat untuk teras kos. Kain sandaran sedikit pudar tapi rangka kuat.',
     jarakM: 1100,
     lokasiSerahTerima: 'Gerbang kampus',
-    status: 'tersedia',
+    status: 'terjual',
     donasiOtomatis: false,
   },
   {
@@ -570,6 +570,14 @@ export const reviews = [
 // Percakapan internal (bukan WhatsApp). Satu thread = satu barang + satu pembeli.
 export const threads = [
   {
+    id: 'th2',
+    itemId: 'i2',
+    buyerId: 'u3',
+    sellerId: 'u1',
+    createdAt: Date.now() - 86400000,
+    updatedAt: Date.now() - 180000,
+  },
+  {
     id: 'th1',
     itemId: 'i1',
     buyerId: 'u1',
@@ -580,6 +588,15 @@ export const threads = [
 ]
 
 export const messages = [
+  {
+    id: 'm3',
+    threadId: 'th2',
+    senderId: 'u3',
+    teks: 'Aku sudah di kantin fakultas. Kita bertemu di dekat pintu masuk, ya?',
+    waktu: new Date(Date.now() - 180000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    createdAt: Date.now() - 180000,
+    dibaca: false,
+  },
   {
     id: 'm1',
     threadId: 'th1',

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
@@ -7,7 +8,8 @@ import {
   GraduationCap,
   HandHeart,
   Heart,
-  History,
+  MessageCircle,
+  ShoppingBag,
   LogOut,
   Package,
   Settings,
@@ -21,7 +23,13 @@ import { formatRating } from '../utils/format.js'
 import { useApp } from '../context/AppContext.jsx'
 
 export default function Profile() {
-  const { currentUser, reviews, getUser, showToast, keluar } = useApp()
+  const { currentUser, reviews, getUser, showToast, keluar, transactions, jumlahBelumDibaca, items, favorites } = useApp()
+  const [allReviews, setAllReviews] = useState(false)
+  const activeOrders = transactions.filter((t) =>
+    [t.buyerId, t.sellerId].includes(currentUser.id) && !['Selesai', 'Dibatalkan'].includes(t.status))
+  const selling = activeOrders.filter((t) => t.sellerId === currentUser.id).length
+  const buying = activeOrders.length - selling
+  const available = items.filter((item) => item.sellerId === currentUser.id && item.status === 'tersedia').length
   const navigate = useNavigate()
 
   const keluarAplikasi = async () => {
@@ -34,12 +42,7 @@ export default function Profile() {
 
   return (
     <Page width="medium">
-      {/*
-        Ponsel: satu kolom dengan urutan seperti semula (profil → ulasan → riwayat →
-        kebaikan → menu); pembungkus memakai `contents` supaya tidak mengubah alur.
-        Desktop: dua kolom, profil dan menu menempel di kiri.
-      */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,310px)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="contents lg:block lg:space-y-4">
           {/* Kartu profil hijau hutan */}
           <header className="order-1 rounded-banner bg-forest p-4">
@@ -64,15 +67,15 @@ export default function Profile() {
                 ) : null}
               </div>
 
-              <div className="min-w-0 flex-1">
-                <h1 className="text-title text-white">{currentUser.nama}</h1>
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <h1 className="text-section text-white lg:text-title">{currentUser.nama}</h1>
                 <p className="mt-0.5 text-body text-on-forest-muted">
-                  {currentUser.jurusan} · Angkatan {currentUser.angkatan}
+                  {[currentUser.jurusan, currentUser.angkatan && 'Angkatan ' + currentUser.angkatan].filter(Boolean).join(' · ')}
                 </p>
                 <p className="text-caption text-on-forest-muted">{currentUser.kampus}</p>
                 <p className="mt-0.5 text-caption text-lime">
                   {currentUser.statusVerifikasi === 'menunggu'
-                    ? 'Klaim mahasiswa · menunggu tinjauan'
+                    ? 'Verifikasi sedang ditinjau'
                     : currentUser.statusVerifikasi === 'diverifikasi'
                       ? 'Mahasiswa terverifikasi'
                       : currentUser.statusVerifikasi === 'ditolak'
@@ -91,24 +94,15 @@ export default function Profile() {
               <div className="flex-1 rounded-photo bg-white/10 p-3 text-center">
                 <Star size={18} strokeWidth={2} className="mx-auto fill-lime text-lime" />
                 <p className="mt-1 text-price text-lime">
-                  {formatRating(currentUser.rating)}
+                  {currentUser.rating ? formatRating(currentUser.rating) : '–'}
                 </p>
                 <p className="text-caption text-on-forest-muted">Rating</p>
               </div>
             </div>
           </header>
 
-          <nav className="order-5 space-y-2">
-            <MenuRow
-              icon={<Heart size={20} strokeWidth={2} />}
-              label="Favorit Saya"
-              to="/favorit"
-            />
-            <MenuRow
-              icon={<Package size={20} strokeWidth={2} />}
-              label="Barang Saya"
-              to="/barang-saya"
-            />
+          <nav aria-label="Pengaturan akun" className="card order-5 divide-y divide-border px-3">
+            <MenuRow icon={<Settings size={19} />} label="Ubah Profil" to="/profil/edit" />
             <MenuRow
               icon={<GraduationCap size={20} strokeWidth={2} />}
               label="Data kampus"
@@ -131,11 +125,6 @@ export default function Profile() {
               />
             )}
             <MenuRow
-              icon={<Settings size={20} strokeWidth={2} />}
-              label="Ubah Profil"
-              to="/profil/edit"
-            />
-            <MenuRow
               icon={<ShieldCheck size={20} strokeWidth={2} />}
               label="Kebijakan Privasi"
               to="/privasi"
@@ -152,15 +141,43 @@ export default function Profile() {
             />
           </nav>
 
-          <Link to="/pesanan" className="btn-secondary order-3 w-full">
-            <History size={18} strokeWidth={2} />
-            Riwayat Transaksi
-          </Link>
         </div>
 
         <div className="contents lg:block lg:space-y-5">
-          <section className="order-2">
-            <h2 className="text-section text-forest">Ulasan terbaru</h2>
+          <section className="card order-2 divide-y divide-border px-3">
+            <Link to="/pesanan" className="flex min-h-14 items-center justify-between gap-2 py-2">
+              <h2 className="text-section">Pesanan</h2>
+              <span className="flex items-center gap-1 text-caption font-semibold">Lihat semua <ChevronRight size={15} /></span>
+            </Link>
+            <div className="grid grid-cols-3 py-3">
+              {[
+                ['dibeli', 'Dibeli', ShoppingBag, buying],
+                ['dijual', 'Dijual', Package, selling],
+                ['chat', 'Chat', MessageCircle, jumlahBelumDibaca],
+              ].map(([tab, label, Icon, count]) => (
+                <Link key={tab} to={'/pesanan?tab=' + tab}
+                  className="flex flex-col items-center gap-1 rounded-photo py-2 text-body font-semibold hover:bg-lime-tint">
+                  <Icon size={21} />
+                  {label}
+                  <span className="text-center text-caption font-normal text-text-muted">
+                    {count} {tab === 'chat' ? 'belum dibaca' : 'aktif'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <MenuRow icon={<Package size={20} />} label="Barang Saya" to="/barang-saya" meta={available + ' tersedia'} />
+            <MenuRow icon={<Heart size={20} />} label="Favorit Saya" to="/favorit" meta={favorites.length + ' disimpan'} />
+          </section>
+          <section className="order-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-section text-forest">Ulasan ({myReviews.length})</h2>
+              {myReviews.length > 3 && (
+                <button type="button" className="btn-text" aria-expanded={allReviews}
+                  onClick={() => setAllReviews(!allReviews)}>
+                  {allReviews ? 'Ringkas' : 'Lihat semua'}
+                </button>
+              )}
+            </div>
             {myReviews.length === 0 ? (
               <div className="mt-2">
                 <EmptyState
@@ -170,13 +187,14 @@ export default function Profile() {
                 />
               </div>
             ) : (
-              <div className="mt-2 grid gap-2 lg:grid-cols-2">
-                {myReviews.slice(0, 3).map((review) => {
+              <div className="card mt-2 divide-y divide-border">
+                {myReviews.slice(0, allReviews ? undefined : 3).map((review) => {
                   const reviewer = getUser(review.fromUserId)
                   return (
-                    <article key={review.id} className="card p-3">
+                    <article key={review.id} className="p-3">
                       <div className="flex items-center gap-2">
                         <SmartImage
+                          src={reviewer?.fotoUrl}
                           avatar={reviewer?.avatar}
                           alt={reviewer?.nama || 'Mahasiswa'}
                           className="h-8 w-8 rounded-chip"
@@ -185,7 +203,8 @@ export default function Profile() {
                           <p className="truncate text-card text-forest">
                             {reviewer ? reviewer.nama : 'Mahasiswa'}
                           </p>
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="sr-only">{review.skor} dari 5 bintang</span>
                             {Array.from({ length: 5 }).map((_, index) => (
                               <Star
                                 key={index}
@@ -204,7 +223,7 @@ export default function Profile() {
                           </div>
                         </div>
                       </div>
-                      <p className="mt-2 text-body text-forest">{review.komentar}</p>
+                      {review.komentar && <p className="mt-2 text-body text-forest [overflow-wrap:anywhere]">{review.komentar}</p>}
                     </article>
                   )
                 })}
@@ -238,19 +257,20 @@ export default function Profile() {
   )
 }
 
-function MenuRow({ icon, label, onClick, to }) {
+function MenuRow({ icon, label, onClick, to, meta }) {
   const isi = (
     <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
         {icon}
       </span>
       <span className="flex-1 text-body font-semibold text-forest">{label}</span>
+      {meta && <span className="text-caption text-text-muted">{meta}</span>}
       <ChevronRight size={18} strokeWidth={2} className="text-text-muted" />
     </>
   )
 
   const kelas =
-    'card flex w-full items-center gap-3 p-3 text-left transition-colors duration-150 hover:bg-lime-tint'
+    'flex w-full items-center gap-2 py-2 text-left transition-colors duration-150 hover:bg-lime-tint'
 
   if (to) {
     return (

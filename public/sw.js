@@ -3,9 +3,9 @@
 // dependensi. Strategi:
 // - Navigasi halaman: jaringan dulu, kalau offline pakai index.html tersimpan.
 // - Berkas statis sesama asal: pakai cache dulu, lalu perbarui di latar.
-// - Permintaan lintas asal (font Google): dibiarkan lewat jaringan.
+// - Permintaan lintas asal (Supabase): dibiarkan lewat jaringan.
 
-const CACHE = 'estafet-v20'
+const CACHE = 'estafet-v21'
 
 const SHELL = [
   '/',

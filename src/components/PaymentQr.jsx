@@ -6,19 +6,13 @@ import { formatPrice } from '../utils/format.js'
 // dan penjual, jadi QR ini tidak boleh dipakai untuk transfer uang sungguhan.
 export default function PaymentQr({ harga }) {
   return (
-    <div className="rounded-photo border border-border bg-white p-3 text-center">
-      <img
-        src={qrQris}
-        alt="QRIS untuk pembayaran pesanan"
-        className="mx-auto h-44 w-44 object-contain"
-      />
-      <p className="mt-2 text-price text-forest">{formatPrice(harga)}</p>
-      <p className="mt-1 text-caption font-semibold text-warning">
-        QRIS simulasi — dana tidak benar-benar berpindah
-      </p>
-      <p className="mt-1 text-caption text-text-muted">
-        Pindai saat bertemu dengan penjual, lalu tekan “Saya sudah bayar”.
-      </p>
+    <div className="text-body text-forest">
+      <p>Simulasi {formatPrice(harga)}. Tidak ada transfer dana.</p>
+      <details className="mt-1">
+        <summary className="cursor-pointer py-2 text-caption font-semibold">Lihat contoh QRIS</summary>
+        <p className="text-caption text-warning">Contoh saja. Jangan pindai untuk membayar.</p>
+        <img src={qrQris} alt="Contoh QRIS simulasi" className="mx-auto mt-2 h-44 w-44 object-contain" />
+      </details>
     </div>
   )
 }

@@ -49,9 +49,9 @@ export default function MyItems() {
     })
   }
 
-  const simpanEdit = (event) => {
+  const simpanEdit = async (event) => {
     event.preventDefault()
-    if (!editTarget) return
+    if (!editTarget || menyimpan) return
 
     const nama = draft.nama.trim()
     const harga = Number(draft.harga) || 0
@@ -60,12 +60,15 @@ export default function MyItems() {
       return
     }
 
-    updateItem(editTarget.id, {
+    setMenyimpan(true)
+    const berhasil = await updateItem(editTarget.id, {
       nama,
       harga,
       deskripsi: draft.deskripsi.trim(),
       kondisi: draft.kondisi,
     })
+    setMenyimpan(false)
+    if (!berhasil) return
     setEditTarget(null)
     showToast('Perubahan tersimpan')
   }
@@ -87,11 +90,13 @@ export default function MyItems() {
     }
   }
 
-  const konfirmasiHapus = () => {
-    if (!hapusTarget) return
-    const berhasil = deleteItem(hapusTarget.id)
-    setHapusTarget(null)
-    showToast(berhasil ? 'Barang dihapus' : 'Barang sedang dalam transaksi, tidak bisa dihapus')
+  const konfirmasiHapus = async () => {
+    if (!hapusTarget || menyimpan) return
+    setMenyimpan(true)
+    const berhasil = await deleteItem(hapusTarget.id)
+    setMenyimpan(false)
+    if (berhasil) setHapusTarget(null)
+    showToast(berhasil ? 'Barang dihapus' : 'Barang belum bisa dihapus. Periksa koneksi dan status transaksi.')
   }
 
   return (
@@ -193,6 +198,7 @@ export default function MyItems() {
                   )}
                   <button
                     type="button"
+                    disabled={terkunci || menyimpan}
                     onClick={() => setHapusTarget(item)}
                     aria-label={`Hapus ${item.nama}`}
                     className="chip chip-idle justify-center px-3"
@@ -216,7 +222,7 @@ export default function MyItems() {
       <Sheet
         open={Boolean(editTarget)}
         title="Edit barang"
-        onClose={() => setEditTarget(null)}
+        onClose={() => !menyimpan && setEditTarget(null)}
       >
         <form onSubmit={simpanEdit} className="space-y-4">
           <div>
@@ -238,7 +244,7 @@ export default function MyItems() {
             />
             {Number(draft.harga) > 0 && (
               <p className="mt-1 text-caption text-text-muted">
-                Kamu terima {formatPrice(draft.harga)}
+                Harga jual {formatPrice(draft.harga)}
               </p>
             )}
           </div>
@@ -273,7 +279,7 @@ export default function MyItems() {
             />
           </div>
 
-          <button type="submit" className="btn-primary">
+          <button type="submit" disabled={menyimpan} className="btn-primary">
             Simpan perubahan
           </button>
         </form>
@@ -299,7 +305,7 @@ export default function MyItems() {
       <Sheet
         open={Boolean(hapusTarget)}
         title="Hapus barang?"
-        onClose={() => setHapusTarget(null)}
+        onClose={() => !menyimpan && setHapusTarget(null)}
       >
         <p className="text-body text-text-muted">
           <span className="font-semibold text-forest">{hapusTarget?.nama}</span> akan
@@ -309,12 +315,13 @@ export default function MyItems() {
         <div className="mt-4 flex gap-2">
           <button
             type="button"
+            disabled={menyimpan}
             onClick={() => setHapusTarget(null)}
             className="btn-secondary flex-1"
           >
             Batal
           </button>
-          <button type="button" onClick={konfirmasiHapus} className="btn-primary flex-1">
+          <button type="button" disabled={menyimpan} onClick={konfirmasiHapus} className="btn-primary flex-1">
             <Trash2 size={18} strokeWidth={2} />
             Hapus
           </button>

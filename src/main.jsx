@@ -4,11 +4,13 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import { AppProvider } from './context/AppContext.jsx'
 import { pasangPenangkapInstal } from './lib/pwa.js'
+import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
 
 // Dipasang sebelum React dirender: event `beforeinstallprompt` bisa datang
 // sangat awal dan tidak terulang.
 pasangPenangkapInstal()
+window.history.scrollRestoration = 'manual'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

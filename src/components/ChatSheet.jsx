@@ -1,38 +1,50 @@
 import { useEffect, useRef, useState } from 'react'
-import { Flag, Send } from 'lucide-react'
+import { Check, CheckCheck, Flag, Send } from 'lucide-react'
 import Sheet from './Sheet.jsx'
-import SmartImage from './SmartImage.jsx'
+import ProductImage from './ProductImage.jsx'
+import { formatPrice } from '../utils/format.js'
 import { useApp } from '../context/AppContext.jsx'
 
-// Chat internal Estafet. Tidak memakai WhatsApp atau aplikasi pihak ketiga.
-// Untuk prototipe, pesan disimpan di state; nanti tinggal diganti adapter backend.
 export default function ChatSheet({ open, thread, onClose }) {
+  if (!open || !thread) return null
+  return <Conversation key={thread.id} thread={thread} onClose={onClose} />
+}
+
+function Conversation({ thread, onClose }) {
   const { messages, sendMessage, markThreadRead, getUser, getItem, currentUser, laporkan, showToast } = useApp()
   const [teks, setTeks] = useState('')
   const [laporkanOpen, setLaporkanOpen] = useState(false)
   const [alasanLaporan, setAlasanLaporan] = useState('')
+  const [sending, setSending] = useState(false)
   const bottomRef = useRef(null)
-
-  const seller = thread ? getUser(thread.sellerId) : null
-  const item = thread ? getItem(thread.itemId) : null
-  const isiThread = thread
-    ? messages.filter((m) => m.threadId === thread.id)
-    : []
+  const input = useRef(null)
+  const buyer = thread.buyerId === currentUser.id
+  const other = getUser(buyer ? thread.sellerId : thread.buyerId)
+  const item = getItem(thread.itemId)
+  const isiThread = messages.filter((m) => m.threadId === thread.id)
+  const lastId = isiThread.at(-1)?.id
+  const unread = isiThread.filter((m) => m.senderId !== currentUser.id && !m.dibaca)
+  const lastUnread = unread.at(-1)?.id
+  const requested = useRef(null)
 
   useEffect(() => {
-    if (open && thread) markThreadRead(thread.id)
-  }, [open, thread, markThreadRead])
+    if (!lastUnread || requested.current === lastUnread) return
+    requested.current = lastUnread
+    markThreadRead(thread.id, new Set(unread.map((m) => m.id)))
+  }, [thread.id, lastUnread, markThreadRead])
 
   useEffect(() => {
-    if (open) bottomRef.current?.scrollIntoView({ block: 'end' })
-  }, [open, isiThread.length])
-
-  if (!thread || !seller) return null
+    if (!laporkanOpen) bottomRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [lastId, laporkanOpen])
 
   const kirim = async (event) => {
     event.preventDefault()
+    if (sending || !teks.trim()) return
+    setSending(true)
     const terkirim = await sendMessage(thread.id, teks)
-    if (terkirim) setTeks('')
+    setSending(false)
+    if (terkirim) setTeks((current) => current === teks ? '' : current)
+    input.current?.focus({ preventScroll: true })
   }
 
   const kirimLaporan = async () => {
@@ -48,27 +60,35 @@ export default function ChatSheet({ open, thread, onClose }) {
   }
 
   return (
-    <Sheet open={open} title={`Chat dengan ${seller.nama}`} onClose={onClose}>
-      <div className="flex items-center gap-2 rounded-photo bg-lime-tint px-3 py-2">
-        <SmartImage
-          src={seller.fotoUrl}
-          avatar={seller.avatar}
-          alt={seller.nama}
-          className="h-8 w-8 rounded-chip"
-        />
+    <Sheet open title={other?.nama || (buyer ? 'Penjual' : 'Pembeli')} onClose={onClose}
+      footer={!laporkanOpen && (
+        <form onSubmit={kirim} className="flex items-center gap-2">
+          <input
+            ref={input}
+            value={teks}
+            maxLength={2000}
+            onChange={(event) => setTeks(event.target.value)}
+            placeholder="Tulis pesan…"
+            aria-label="Tulis pesan"
+            className="field min-w-0 flex-1"
+          />
+          <button type="submit" aria-label="Kirim pesan" disabled={sending || !teks.trim()}
+            className="btn-primary w-[52px] shrink-0 px-0">
+            <Send size={20} />
+          </button>
+        </form>
+      )}>
+      <div className="flex items-center gap-3 rounded-photo bg-cream p-2">
+        {item && <ProductImage item={item} className="h-12 w-12 shrink-0 rounded-thumb" />}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-caption font-semibold text-forest">
-            {seller.nama}
-          </p>
-          <p className="truncate text-caption text-text-muted">
-            {item ? item.nama : 'Barang'}
-          </p>
+          <p className="truncate text-card text-forest">{item?.nama || 'Barang tidak tersedia'}</p>
+          {item && <p className="text-caption text-text-muted">{formatPrice(item.harga)} · {item.status}</p>}
         </div>
         <button
           type="button"
           onClick={() => setLaporkanOpen((prev) => !prev)}
           aria-label="Laporkan percakapan"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip text-danger"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip text-danger"
         >
           <Flag size={17} strokeWidth={2} />
         </button>
@@ -85,7 +105,7 @@ export default function ChatSheet({ open, thread, onClose }) {
             rows={3}
             value={alasanLaporan}
             onChange={(e) => setAlasanLaporan(e.target.value)}
-            placeholder="Jelaskan masalahnya, misalnya penjual meminta pembayaran di luar aplikasi"
+            placeholder="Ceritakan apa yang terjadi dalam percakapan ini"
           />
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={kirimLaporan} className="btn-primary flex-1">
@@ -102,12 +122,20 @@ export default function ChatSheet({ open, thread, onClose }) {
         </div>
       )}
 
-      <div className="mt-3 space-y-2">
-        {isiThread.length === 0 && (
-          <p className="rounded-photo bg-cream px-3 py-3 text-caption text-text-muted">
-            Belum ada pesan. Tanya dulu soal kondisi, kelengkapan, atau waktu
-            serah-terima. Menanyakan barang tidak mengunci stoknya.
-          </p>
+      <p className="my-3 text-center text-caption text-text-muted">
+        Jaga data pribadi dan pilih tempat umum untuk bertemu.
+      </p>
+      <div role="log" aria-label="Riwayat percakapan" className="min-h-[min(25dvh,240px)] space-y-2">
+        {!isiThread.length && (
+          <div className="space-y-2 py-3">
+            <p className="text-body text-text-muted">Belum ada pesan. Chat tidak menahan barang.</p>
+            {buyer && ['Apakah barang ini masih tersedia?', 'Bisa jelaskan kondisi barangnya?', 'Kapan kita bisa bertemu?'].map((text) => (
+              <button type="button" key={text} onClick={() => { setTeks(text); input.current?.focus() }}
+                className="block min-h-11 rounded-photo border border-border px-3 py-2 text-left text-body text-forest hover:bg-lime-tint">
+                {text}
+              </button>
+            ))}
+          </div>
         )}
 
         {isiThread.map((message) => {
@@ -120,13 +148,16 @@ export default function ChatSheet({ open, thread, onClose }) {
               <div
                 className={`max-w-[85%] rounded-photo px-3 py-2 ${
                   milikku
-                    ? 'bg-lime text-forest'
-                    : 'border border-border bg-surface text-forest'
+                    ? 'rounded-br-sm bg-lime-tint text-forest'
+                    : 'rounded-bl-sm bg-cream text-forest'
                 }`}
               >
-                <p className="text-body">{message.teks}</p>
-                <p className="mt-1 text-right text-caption text-text-muted">
+                <p className="whitespace-pre-line text-body [overflow-wrap:anywhere]">{message.teks}</p>
+                <p className="mt-1 flex items-center justify-end gap-1 text-caption text-text-muted">
                   {message.waktu}
+                  {milikku && (message.dibaca
+                    ? <CheckCheck size={16} aria-label="Dibaca" className="text-success" />
+                    : <Check size={15} aria-label="Terkirim" />)}
                 </p>
               </div>
             </div>
@@ -135,27 +166,6 @@ export default function ChatSheet({ open, thread, onClose }) {
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={kirim} className="mt-3 flex items-end gap-2">
-        <input
-          value={teks}
-          onChange={(event) => setTeks(event.target.value)}
-          placeholder="Tulis pesan…"
-          aria-label="Tulis pesan"
-          className="field flex-1"
-        />
-        <button
-          type="submit"
-          aria-label="Kirim pesan"
-          disabled={!teks.trim()}
-          className="btn-primary h-[52px] w-[52px] shrink-0 px-0 disabled:opacity-40"
-        >
-          <Send size={20} strokeWidth={2} />
-        </button>
-      </form>
-      <p className="mt-2 text-caption text-text-muted">
-        Pesan hanya bisa dibaca kamu dan penjual. Jangan bagikan data pribadi
-        seperti nomor rekening di chat.
-      </p>
     </Sheet>
   )
 }
