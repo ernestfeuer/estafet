@@ -42,6 +42,7 @@ export default function Sell() {
     deskripsi: '',
     kekurangan: '',
     lokasiSerahTerima: '',
+    jarakM: '',
     donasiOtomatis: false,
     jurusan: '',
     semester: '',
@@ -112,6 +113,9 @@ export default function Sell() {
       if (!String(form[field] ?? '').trim()) nextErrors[field] = true
     })
 
+    if (!/^\d+$/.test(form.jarakM) || Number(form.jarakM) > 2147483647) {
+      nextErrors.jarakM = true
+    }
     const fotoLengkap = SLOT_FOTO.every((slot) => foto[slot.key])
     if (!fotoLengkap) nextErrors.foto = true
 
@@ -138,7 +142,7 @@ export default function Sell() {
       lamaPakaianBulan: Number(form.lamaPakaianBulan) || 0,
       kondisi: form.kondisi,
       deskripsi: form.deskripsi.trim(),
-      jarakM: 400,
+      jarakM: Number(form.jarakM),
       lokasiSerahTerima: form.lokasiSerahTerima,
       donasiOtomatis: form.donasiOtomatis,
       foto: foto.depan || undefined,
@@ -202,7 +206,7 @@ export default function Sell() {
       />
 
       {/* Desktop: foto di kiri menempel, isian di kanan */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-2">
+      <div className="lg:grid lg:grid-cols-[minmax(0,min(38%,380px))_minmax(0,1fr)] lg:items-start lg:gap-6 xl:gap-10 lg:pt-2">
         <section className="mt-4 lg:sticky lg:top-8 lg:mt-0">
           <div className="flex items-baseline justify-between gap-2">
             <p className="label">Foto kondisi barang</p>
@@ -245,7 +249,7 @@ export default function Sell() {
         </section>
 
         <div>
-          <form onSubmit={onSubmit} className="mt-4 space-y-4 lg:mt-0">
+          <form id="form-jual" onSubmit={onSubmit} className="mt-4 space-y-4 lg:mt-0">
             <Field label="Nama barang" error={errors.nama}>
               <input
                 value={form.nama}
@@ -457,6 +461,21 @@ export default function Sell() {
               )}
             </section>
 
+            <label className="block">
+              <span className="label">Perkiraan jarak titik temu dari kampus (meter)</span>
+              <input
+                className="field"
+                inputMode="numeric"
+                value={form.jarakM}
+                onChange={(event) => setField('jarakM', event.target.value)}
+                placeholder="Contoh 500"
+                aria-invalid={Boolean(errors.jarakM)}
+              />
+              <span className={`mt-1 block text-caption ${errors.jarakM ? 'text-danger' : 'text-text-muted'}`}>
+                Isi angka bulat dalam meter. Isi 0 jika bertemu di kampus.
+              </span>
+            </label>
+
             <Field label="Lokasi serah-terima" error={errors.lokasiSerahTerima}>
               <div className="flex flex-wrap gap-2">
                 {HANDOVER_PLACES.map((place) => (
@@ -475,10 +494,10 @@ export default function Sell() {
             <div className="flex items-center justify-between gap-3 rounded-photo bg-lime-tint p-4">
               <div className="min-w-0">
                 <p className="text-body font-semibold text-forest">
-                  Donasikan otomatis jika tidak laku dalam 30 hari
+                  Saya berminat mendonasikan barang ini
                 </p>
                 <p className="mt-0.5 text-caption text-text-muted">
-                  Barang disalurkan ke program amal kampus.
+                  Jika tidak terjual, atur penyerahan sendiri dan catat donasi di Barang Saya.
                 </p>
               </div>
               <Switch
@@ -491,7 +510,7 @@ export default function Sell() {
           {/* Ponsel: bar melayang. Desktop: tombol selebar kolom isian. */}
           <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:left-auto lg:mt-5 lg:w-full lg:max-w-none lg:translate-x-0 lg:px-0">
             <div className="rounded-bar bg-surface p-3 shadow-float lg:border lg:border-border lg:p-4 lg:shadow-none">
-              <button type="button" onClick={onSubmit} className="btn-primary">
+              <button type="submit" form="form-jual" className="btn-primary">
                 Pasang Iklan
               </button>
             </div>
@@ -563,7 +582,7 @@ function Switch({ checked, onChange }) {
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label="Donasikan otomatis"
+      aria-label="Minat donasi"
       onClick={() => onChange(!checked)}
       className={`tap-44 relative h-8 w-14 shrink-0 rounded-chip transition-colors duration-150 ${
         checked ? 'bg-lime' : 'bg-border'

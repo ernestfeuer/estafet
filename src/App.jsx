@@ -45,7 +45,7 @@ function MuatHalaman() {
 }
 
 export default function App() {
-  const { authUser, memuat, namaSumber } = useApp()
+  const { authUser, memuat, gagalAwal, namaSumber } = useApp()
   const lokasi = useLocation()
 
   // Supabase kadang mengembalikan token OAuth ke "/" sebagai hash
@@ -76,6 +76,17 @@ export default function App() {
 
   if (namaSumber === 'supabase') {
     if (memuat) return <LoadingEstafet />
+    if (gagalAwal && !['/privasi', '/ketentuan'].includes(lokasi.pathname)) {
+      return (
+        <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 px-6 text-center text-forest">
+          <h1 className="text-title">Estafet belum bisa memuat data</h1>
+          <p className="text-body">Periksa koneksi internetmu atau coba lagi dalam beberapa saat.</p>
+          <button className="btn-primary" onClick={() => window.location.reload()}>
+            Coba lagi
+          </button>
+        </main>
+      )
+    }
     const butuhSesi =
       lokasi.pathname === '/masuk' ||
       AREA_PRIBADI.some(

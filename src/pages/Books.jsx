@@ -16,6 +16,7 @@ export default function Books() {
   const [semester, setSemester] = useState('Semua')
 
   const visibleBooks = books.filter((book) => {
+    if (book.status === 'draft') return false
     if (jurusan !== 'Semua' && book.jurusan !== jurusan) return false
     if (semester !== 'Semua' && String(book.semester) !== semester) return false
     return true

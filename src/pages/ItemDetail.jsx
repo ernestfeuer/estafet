@@ -141,7 +141,7 @@ export default function ItemDetail() {
       </div>
 
       {/* Desktop: foto menempel di kiri, informasi di kanan */}
-      <div className="mt-3 lg:grid lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-2">
+      <div className="mt-3 lg:grid lg:grid-cols-[40%_minmax(0,1fr)] lg:items-start lg:gap-6 xl:gap-10 lg:pt-2">
         <div className="lg:sticky lg:top-8">
           <div className="relative overflow-hidden rounded-banner bg-lime-tint">
             <ProductImage
@@ -362,7 +362,7 @@ export default function ItemDetail() {
           {/* Ponsel: bar melayang di atas navigasi. Desktop: menempel di akhir kolom kanan. */}
           <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:left-auto lg:mt-5 lg:w-full lg:max-w-none lg:translate-x-0 lg:px-0">
             <div className="flex items-center gap-3 rounded-bar bg-surface p-3 shadow-float lg:border lg:border-border lg:p-4 lg:shadow-none">
-              <div className="hidden min-w-0 pl-1 sm:block">
+              <div className="hidden min-w-0 pl-1 sm:block lg:hidden xl:block">
                 <p className="text-caption text-text-muted">Harga</p>
                 <p className="text-price text-forest">{formatPrice(item.harga)}</p>
               </div>

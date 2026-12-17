@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:demo": "vite --mode demo --host 127.0.0.1 --port 5187 --strictPort",
+    "test:katalog": "node scripts/uji-katalog.mjs",
     "build": "vite build && node scripts/salin-server.cjs",
     "build:web": "vite build",
     "optimasi": "node scripts/optimasi-aset.mjs && node scripts/optimasi-produk.mjs",
@@ -23,6 +25,7 @@
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@vitejs/plugin-react": "^4.3.2",
     "autoprefixer": "^10.4.20",
+    "playwright-core": "1.65.0",
     "postcss": "^8.4.47",
     "sharp": "^0.35.6",
     "tailwindcss": "^3.4.13",

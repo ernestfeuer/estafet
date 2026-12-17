@@ -85,7 +85,7 @@ export default function SideNav() {
   ]
 
   return (
-    <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[260px] flex-col bg-frame px-4 py-6 lg:flex">
+    <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[260px] overflow-y-auto flex-col bg-frame px-4 py-6 lg:flex">
       <Link to="/" aria-label="Estafet, ke beranda" className="inline-flex w-fit px-1.5 py-1">
         <LogoHorizontal height={38} />
       </Link>
@@ -95,7 +95,7 @@ export default function SideNav() {
       {/* Kolom cari: mengirim kata kunci ke Beranda lewat parameter ?q= */}
       <form
         onSubmit={submitCari}
-        className="mt-4 flex h-11 shrink-0 items-center gap-2.5 rounded-control bg-white/50 px-3.5"
+        className={pathname === '/' ? 'hidden' : 'mt-4 flex h-11 shrink-0 items-center gap-2.5 rounded-control bg-white/50 px-3.5'}
       >
         <Search size={18} strokeWidth={2} className="shrink-0 text-text-muted" />
         <input

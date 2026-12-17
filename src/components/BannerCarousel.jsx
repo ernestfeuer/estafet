@@ -99,17 +99,16 @@ export default function BannerCarousel() {
         className={`no-scrollbar flex overflow-x-auto py-1 ${
           menyeret ? 'cursor-grabbing snap-none' : 'cursor-grab snap-x snap-mandatory'
         }`}
-        style={{ touchAction: 'pan-x' }}
       >
-        <div className="flex w-max shrink-0 gap-2.5 sm:gap-3">
+        <div className="flex w-max shrink-0 gap-2.5 sm:gap-3 lg:grid lg:w-full lg:grid-cols-[1fr_1fr_2.88fr_1fr_1fr]">
           {BANNER.map((banner) => (
             <div
               key={banner.alt}
               data-utama={banner.utama ? 'true' : undefined}
-              className={`h-[92px] shrink-0 snap-center overflow-hidden rounded-photo sm:h-[120px] lg:h-[160px] ${
+              className={`h-[92px] shrink-0 snap-center overflow-hidden rounded-photo sm:h-[120px] lg:h-auto lg:min-w-0 ${
                 banner.utama
-                  ? 'w-[212px] sm:w-[277px] lg:w-[369px]'
-                  : 'w-[74px] sm:w-[96px] lg:w-[128px]'
+                  ? 'w-[212px] sm:w-[277px] lg:w-full lg:aspect-[1100/477]'
+                  : 'w-[74px] sm:w-[96px] lg:w-full lg:aspect-[4/5]'
               }`}
             >
               <img

@@ -25,19 +25,22 @@ const makeId = (prefix) =>
 const jamSekarang = () =>
   new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
+const demo = namaSumber === 'memori'
+
 export function AppProvider({ children }) {
-  const [users, setUsers] = useState(dummyUsers)
-  const [items, setItems] = useState([...dummyItems, ...dummyBooks])
-  const [requests, setRequests] = useState(dummyRequests)
-  const [transactions, setTransactions] = useState(dummyTransactions)
-  const [reviews, setReviews] = useState(dummyReviews)
-  const [threads, setThreads] = useState(dummyThreads)
-  const [messages, setMessages] = useState(dummyMessages)
+  const [users, setUsers] = useState(demo ? dummyUsers : [])
+  const [items, setItems] = useState(demo ? [...dummyItems, ...dummyBooks] : [])
+  const [requests, setRequests] = useState(demo ? dummyRequests : [])
+  const [transactions, setTransactions] = useState(demo ? dummyTransactions : [])
+  const [reviews, setReviews] = useState(demo ? dummyReviews : [])
+  const [threads, setThreads] = useState(demo ? dummyThreads : [])
+  const [messages, setMessages] = useState(demo ? dummyMessages : [])
   const [notifikasi, setNotifikasi] = useState([])
-  const [favorites, setFavorites] = useState(['i5'])
+  const [favorites, setFavorites] = useState(demo ? ['i5'] : [])
   const [toasts, setToasts] = useState([])
   const [nowTick, setNowTick] = useState(() => Date.now())
   const [authUser, setAuthUser] = useState(null)
+  const [gagalAwal, setGagalAwal] = useState(false)
   const [memuat, setMuat] = useState(namaSumber === 'supabase')
 
   // Di mode memori, pengguna pertama dianggap sedang login seperti sebelumnya.
@@ -110,7 +113,7 @@ export function AppProvider({ children }) {
   const muatData = useCallback(async () => {
     try {
       const data = await repo.muatSemua()
-      if (!data) return
+      if (!data) return true
       setUsers(data.users)
       setItems(data.items)
       setRequests(data.requests)
@@ -120,8 +123,11 @@ export function AppProvider({ children }) {
       setMessages(data.messages)
       setNotifikasi(data.notifikasi || [])
       setFavorites(data.favorites)
-    } catch (error) {
-      showToast('Data belum bisa dimuat: ' + error.message)
+      setGagalAwal(false)
+      return true
+    } catch {
+      showToast('Data belum bisa dimuat. Periksa koneksi dan coba lagi.')
+      return false
     }
   }, [showToast])
 
@@ -134,7 +140,10 @@ export function AppProvider({ children }) {
         setAuthUser(sesi)
         // Tanpa sesi pun data publik tetap dimuat. Adapter yang memilih
         // tabel mana yang bisa dibaca sesuai status login.
-        await muatData()
+        const berhasil = await muatData()
+        if (aktif) setGagalAwal(!berhasil)
+      } catch {
+        if (aktif) setGagalAwal(true)
       } finally {
         if (aktif) setMuat(false)
       }
@@ -147,7 +156,9 @@ export function AppProvider({ children }) {
   // Muat ulang setelah status login berubah (masuk/keluar lewat Supabase).
   useEffect(() => {
     if (namaSumber !== 'supabase' || !supabase) return
-    const { data } = supabase.auth.onAuthStateChange((_peristiwa, session) => {
+    const { data } = supabase.auth.onAuthStateChange((peristiwa, session) => {
+      // Pemuatan pertama sudah dilakukan setelah repo.sesi().
+      if (peristiwa === 'INITIAL_SESSION') return
       setAuthUser(session?.user || null)
       muatData()
     })
@@ -640,13 +651,16 @@ export function AppProvider({ children }) {
   )
 
   const setItemStatus = useCallback(
-    (itemId, status) => {
+    async (itemId, status) => {
+      const hasil = await repo.statusBarang({ itemId, status })
+      if (!hasil.ok) {
+        showToast(hasil.pesan)
+        return false
+      }
       setItems((prev) =>
-        prev.map((item) => (item.id === itemId ? { ...item, status } : item))
+        prev.map((item) => (item.id === itemId ? { ...item, status: hasil.data } : item))
       )
-      repo.statusBarang({ itemId, status }).then((hasil) => {
-        if (!hasil.ok) showToast(hasil.pesan)
-      })
+      return true
     },
     [showToast]
   )
@@ -910,12 +924,6 @@ export function AppProvider({ children }) {
     [transactions]
   )
 
-  const setTransactionStatus = useCallback((transactionId, status) => {
-    setTransactions((prev) =>
-      prev.map((t) => (t.id === transactionId ? { ...t, status } : t))
-    )
-  }, [])
-
   const addReview = useCallback(
     (review) => {
       setReviews((prev) => [{ ...review, id: 'rev-' + (Date.now() % 100000), waktu: 'Baru saja' }, ...prev])
@@ -942,6 +950,7 @@ export function AppProvider({ children }) {
       transactionSteps: TRANSACTION_STEPS,
       authUser,
       memuat,
+      gagalAwal,
       namaSumber,
       masuk,
       daftar,
@@ -990,7 +999,6 @@ export function AppProvider({ children }) {
       bayarQR,
       konfirmasiBayarQR,
       cancelTransaction,
-      setTransactionStatus,
       addReview,
       updateItem,
       deleteItem,
@@ -1009,6 +1017,7 @@ export function AppProvider({ children }) {
       toasts,
       authUser,
       memuat,
+      gagalAwal,
       masuk,
       daftar,
       masukGoogle,
@@ -1056,7 +1065,6 @@ export function AppProvider({ children }) {
       bayarQR,
       konfirmasiBayarQR,
       cancelTransaction,
-      setTransactionStatus,
       addReview,
       updateItem,
       deleteItem,

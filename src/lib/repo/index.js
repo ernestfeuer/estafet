@@ -266,7 +266,7 @@ const memori = {
   },
 }
 
-const sumber = import.meta.env?.VITE_DATA_SOURCE === 'supabase' ? 'supabase' : 'memori'
+const sumber = import.meta.env.VITE_DATA_SOURCE === 'supabase' ? 'supabase' : 'memori'
 
 if (sumber === 'supabase' && !siapSupabase) {
   throw new Error(

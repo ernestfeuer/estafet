@@ -15,7 +15,7 @@ function waktuPendek(nilai) {
   })
 }
 
-export default function TopBar() {
+export default function TopBar({ children }) {
   const {
     currentUser,
     jumlahBelumDibaca,
@@ -35,8 +35,8 @@ export default function TopBar() {
   }
 
   return (
-    <header className="flex items-center justify-between gap-3">
-      <div className="min-w-0">
+    <header className="flex flex-wrap items-center justify-between gap-3 lg:flex-nowrap">
+      <div className="min-w-0 lg:hidden">
         {/* Di desktop logo sudah ada di rel samping, jadi tidak diulang di sini */}
         <Link
           to="/"
@@ -51,6 +51,7 @@ export default function TopBar() {
         </p>
       </div>
 
+      {children}
       <div className="relative flex items-center gap-2">
         <button
           type="button"

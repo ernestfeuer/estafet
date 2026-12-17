@@ -31,6 +31,8 @@ export default function MyItems() {
   } = useApp()
 
   const navigate = useNavigate()
+  const [donasi, setDonasi] = useState(null)
+  const [menyimpan, setMenyimpan] = useState(false)
   const [editTarget, setEditTarget] = useState(null)
   const [hapusTarget, setHapusTarget] = useState(null)
   const [draft, setDraft] = useState({ nama: '', harga: '', deskripsi: '', kondisi: '' })
@@ -68,13 +70,21 @@ export default function MyItems() {
     showToast('Perubahan tersimpan')
   }
 
-  const tandaiTerjual = (item) => {
+  const tandai = async (item, status) => {
+    if (menyimpan) return
     if (adaTransaksiAktif(item.id)) {
       showToast('Barang ini sedang dalam transaksi')
       return
     }
-    setItemStatus(item.id, 'terjual')
-    showToast('Barang ditandai terjual')
+    setMenyimpan(true)
+    try {
+      if (await setItemStatus(item.id, status)) {
+        setDonasi(null)
+        showToast(status === 'terjual' ? 'Barang ditandai terjual' : 'Donasi tercatat')
+      }
+    } finally {
+      setMenyimpan(false)
+    }
   }
 
   const konfirmasiHapus = () => {
@@ -173,7 +183,8 @@ export default function MyItems() {
                   {item.status === 'tersedia' && !terkunci && (
                     <button
                       type="button"
-                      onClick={() => tandaiTerjual(item)}
+                      disabled={menyimpan}
+                      onClick={() => tandai(item, 'terjual')}
                       className="chip chip-idle flex-1 justify-center"
                     >
                       <Check size={15} strokeWidth={2} />
@@ -189,6 +200,12 @@ export default function MyItems() {
                     <Trash2 size={15} strokeWidth={2} className="text-danger" />
                   </button>
                 </div>
+                {item.status === 'tersedia' && !terkunci && (
+                  <button type="button" disabled={menyimpan} onClick={() => setDonasi(item)}
+                    className="mt-2 min-h-11 w-full rounded-chip bg-lime-tint text-body font-semibold text-forest hover:bg-lime">
+                    {item.donasiOtomatis ? 'Minat donasi · ' : ''}Catat donasi
+                  </button>
+                )}
               </article>
             )
           })}
@@ -260,6 +277,22 @@ export default function MyItems() {
             Simpan perubahan
           </button>
         </form>
+      </Sheet>
+
+      <Sheet open={Boolean(donasi)} title="Barang sudah diserahkan?"
+        onClose={() => !menyimpan && setDonasi(null)}>
+        <p className="text-body text-text-muted">
+          Catat hanya jika penerima sudah menerima {donasi?.nama}. Barang akan ditandai
+          sebagai didonasikan dan tidak bisa dipesan lagi.
+        </p>
+        <div className="mt-4 flex gap-2">
+          <button type="button" className="btn-secondary flex-1" disabled={menyimpan}
+            onClick={() => setDonasi(null)}>Batal</button>
+          <button type="button" className="btn-primary flex-1" disabled={menyimpan}
+            onClick={() => tandai(donasi, 'didonasikan')}>
+            {menyimpan ? 'Menyimpan…' : 'Sudah diserahkan'}
+          </button>
+        </div>
       </Sheet>
 
       {/* Konfirmasi hapus */}

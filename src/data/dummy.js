@@ -25,6 +25,8 @@ export const users = [
   {
     id: 'u1',
     nama: 'Agus Pratama',
+    profilLengkap: true,
+    statusVerifikasi: 'diverifikasi',
     avatar: 'gunung',
     jurusan: 'Bisnis Digital',
     angkatan: 2025,

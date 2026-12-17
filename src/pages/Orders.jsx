@@ -5,7 +5,6 @@ import {
   Check,
   ClipboardList,
   Clock,
-  Gift,
   MessageCircle,
   ShoppingBag,
   Store,
@@ -47,8 +46,6 @@ export default function Orders() {
     bayarQR,
     konfirmasiBayarQR,
     cancelTransaction,
-    setTransactionStatus,
-    setItemStatus,
     addReview,
     showToast,
   } = useApp()
@@ -142,12 +139,6 @@ export default function Orders() {
   const onCancel = async (transaction) => {
     const updated = await cancelTransaction(transaction.id, currentUser.id)
     if (updated) showToast('Pesanan dibatalkan')
-  }
-
-  const onDonate = (transaction) => {
-    setTransactionStatus(transaction.id, 'Didonasikan')
-    setItemStatus(transaction.itemId, 'didonasikan')
-    showToast('Barangmu disalurkan sebagai donasi')
   }
 
   const onSubmitRating = (transaction, item, rating) => {
@@ -417,17 +408,6 @@ export default function Orders() {
                     >
                       {nextLabel}
                       <ArrowRight size={18} strokeWidth={2} />
-                    </button>
-                  )}
-
-                  {transaction.status === 'Kesepakatan' && item.donasiOtomatis && (
-                    <button
-                      type="button"
-                      onClick={() => onDonate(transaction)}
-                      className="btn-secondary w-full"
-                    >
-                      <Gift size={18} strokeWidth={2} />
-                      Donasikan sekarang
                     </button>
                   )}
 

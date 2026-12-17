@@ -14,14 +14,13 @@ export default function ItemCard({ item }) {
   const isFaded = FADED.includes(item.status)
 
   return (
-    <Link
-      to={`/barang/${item.id}`}
-      className="card block p-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-forest/25 lg:p-2"
+    <article
+      className="card relative min-w-0 p-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-forest/25 lg:p-2"
     >
       <div className="relative aspect-square overflow-hidden rounded-photo bg-lime-tint">
         <ProductImage
           item={item}
-          className={`h-full w-full ${isFaded ? 'opacity-55' : ''}`}
+          className={`h-full w-full ${isFaded ? 'opacity-50' : ''}`}
         />
 
         {item.status !== 'tersedia' && (
@@ -33,13 +32,10 @@ export default function ItemCard({ item }) {
         {/* Area sentuh 44 px, lingkaran putihnya tetap 32 px */}
         <button
           type="button"
-          onClick={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            toggleFavorite(item.id)
-          }}
+          onClick={() => toggleFavorite(item.id)}
+          aria-pressed={isFavorite}
           aria-label={isFavorite ? 'Hapus dari favorit' : 'Simpan ke favorit'}
-          className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center transition-transform duration-150 active:scale-90"
+          className="absolute z-10 right-0.5 top-0.5 flex h-11 w-11 items-center justify-center transition-transform duration-150 active:scale-90"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-chip bg-surface shadow-float">
             <Heart
@@ -56,8 +52,10 @@ export default function ItemCard({ item }) {
       </div>
 
       <div className="px-2 pb-2 pt-2.5">
-        <h3 className="line-clamp-2 min-h-[40px] text-card leading-snug text-forest">
-          {item.nama}
+        <h3 className="min-h-[40px] text-card leading-snug text-forest">
+          <Link to={`/barang/${item.id}`} className="line-clamp-2 break-words after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-forest">
+            {item.nama}
+          </Link>
         </h3>
 
         <p className="mt-1 text-price text-forest">{formatPrice(item.harga)}</p>
@@ -71,6 +69,6 @@ export default function ItemCard({ item }) {
           {item.kondisi}
         </span>
       </div>
-    </Link>
+    </article>
   )
 }

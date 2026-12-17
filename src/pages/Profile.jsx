@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
@@ -24,7 +23,6 @@ import { useApp } from '../context/AppContext.jsx'
 export default function Profile() {
   const { currentUser, reviews, getUser, showToast, keluar } = useApp()
   const navigate = useNavigate()
-  const [donationOn, setDonationOn] = useState(true)
 
   const keluarAplikasi = async () => {
     await keluar()
@@ -222,8 +220,7 @@ export default function Profile() {
               <div className="min-w-0 flex-1">
                 <h2 className="text-card text-forest">Estafet Kebaikan</h2>
                 <p className="mt-1 text-body text-text-muted">
-                  Barang yang tidak terjual lebih dari 30 hari disalurkan ke program amal
-                  kampus.
+                  Sudah menyerahkan barang untuk donasi? Catat di Barang Saya.
                 </p>
                 <Link
                   to="/kebaikan"
@@ -233,41 +230,11 @@ export default function Profile() {
                   <ChevronRight size={16} strokeWidth={2} />
                 </Link>
               </div>
-              <Switch
-                checked={donationOn}
-                onChange={() => {
-                  setDonationOn(!donationOn)
-                  showToast(
-                    donationOn ? 'Donasi otomatis dimatikan' : 'Donasi otomatis diaktifkan'
-                  )
-                }}
-              />
             </div>
           </section>
         </div>
       </div>
     </Page>
-  )
-}
-
-function Switch({ checked, onChange }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label="Aktifkan donasi otomatis"
-      onClick={onChange}
-      className={`tap-44 relative h-8 w-14 shrink-0 rounded-chip transition-colors duration-150 ${
-        checked ? 'bg-lime' : 'bg-border'
-      }`}
-    >
-      <span
-        className={`absolute top-1 h-6 w-6 rounded-chip bg-forest transition-all duration-150 ${
-          checked ? 'left-7' : 'left-1'
-        }`}
-      />
-    </button>
   )
 }
 

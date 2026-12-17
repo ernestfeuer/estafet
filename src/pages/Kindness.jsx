@@ -25,7 +25,7 @@ export default function Kindness() {
         <div className="min-w-0">
           <h1 className="text-title text-forest">Estafet Kebaikan</h1>
           <p className="mt-0.5 text-caption text-text-muted">
-            Barang yang disalurkan ke program amal kampus.
+            Donasi yang dicatat oleh pemilik barang.
           </p>
         </div>
       </div>
@@ -45,13 +45,13 @@ export default function Kindness() {
             <p className="mt-1 text-body text-forest">barang sudah didonasikan</p>
           </div>
           <p className="mx-auto mt-2 max-w-[300px] text-caption text-text-muted lg:ml-auto lg:mr-0 lg:mt-0 lg:max-w-[320px] lg:text-right">
-            Barang yang tidak terjual lebih dari 30 hari disalurkan ke program amal kampus.
+            Setelah menyerahkan barang, buka Barang Saya dan pilih Catat donasi.
           </p>
         </div>
       </section>
 
       <section className="mt-5">
-        <h2 className="text-section text-forest">Mitra penerima</h2>
+        <h2 className="text-section text-forest">Contoh mitra penerima (simulasi)</h2>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {donationPartners.map((partner) => (
             <article key={partner.id} className="card flex items-center gap-3 p-3">
@@ -74,7 +74,7 @@ export default function Kindness() {
             <EmptyState
               art="handoff"
               title="Belum ada barang yang disalurkan"
-              description="Nyalakan donasi otomatis saat memasang barang untuk ikut program ini."
+              description="Kamu bisa mencatat donasi dari halaman Barang Saya."
             />
           </div>
         ) : (

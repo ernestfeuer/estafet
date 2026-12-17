@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Armchair,
-  ArrowRight,
+  ChevronRight,
+  X,
   BookOpen,
   LayoutGrid,
   Plug,
@@ -17,7 +18,7 @@ import InstallApp from '../components/InstallApp.jsx'
 import TopBar from '../components/TopBar.jsx'
 import ItemCard from '../components/ItemCard.jsx'
 import FilterSheet from '../components/FilterSheet.jsx'
-import { CATEGORIES } from '../data/dummy.js'
+import { CATEGORIES, CONDITIONS } from '../data/dummy.js'
 import { useApp } from '../context/AppContext.jsx'
 
 const DEFAULT_FILTER = { jarakM: 0, urutan: 'terbaru', kondisi: '' }
@@ -35,72 +36,76 @@ export default function Home() {
   const { items } = useApp()
   const navigate = useNavigate()
 
-  // Kata kunci bisa datang dari kolom cari di sidebar lewat parameter ?q=.
-  const [searchParams] = useSearchParams()
-  const qDariSidenav = searchParams.get('q') || ''
-
-  const [keyword, setKeyword] = useState(qDariSidenav)
-  const [category, setCategory] = useState('Semua')
-  const [filter, setFilter] = useState(DEFAULT_FILTER)
-  const [filterOpen, setFilterOpen] = useState(false)
-
-  useEffect(() => {
-    if (qDariSidenav) setKeyword(qDariSidenav)
-  }, [qDariSidenav])
-
-  const visibleItems = useMemo(() => {
-    const query = keyword.trim().toLowerCase()
-
-    const filtered = items.filter((item) => {
-      if (category !== 'Semua' && item.kategori !== category) return false
-      if (query && !item.nama.toLowerCase().includes(query)) return false
-      if (filter.jarakM && item.jarakM > filter.jarakM) return false
-      if (filter.kondisi && item.kondisi !== filter.kondisi) return false
-      return true
-    })
-
-    if (filter.urutan === 'terendah') {
-      return [...filtered].sort((a, b) => a.harga - b.harga)
-    }
-    if (filter.urutan === 'tertinggi') {
-      return [...filtered].sort((a, b) => b.harga - a.harga)
-    }
-    return filtered
-  }, [items, keyword, category, filter])
-
-  // Kategori sekarang hanya menyaring di tempat. Halaman Buku punya
-  // jalurnya sendiri supaya chip tidak melempar pengguna ke halaman lain.
-  const onSelectCategory = (name) => {
-    setCategory(name)
+  const [params, setParams] = useSearchParams()
+  const keyword = params.get('q') || ''
+  const category = CATEGORIES.find((name) => name === params.get('kategori')) || 'Semua'
+  const filter = {
+    jarakM: [500, 1000, 2000].find((n) => String(n) === params.get('jarakM')) || 0,
+    kondisi: CONDITIONS.find((value) => value === params.get('kondisi')) || '',
+    urutan: ['terendah', 'tertinggi'].includes(params.get('urutan')) ? params.get('urutan') : 'terbaru',
   }
+  const [draft, setDraft] = useState(null)
+  const jumlahFilter = [filter.jarakM, filter.kondisi, filter.urutan !== 'terbaru'].filter(Boolean).length
+  const mencari = Boolean(keyword.trim() || jumlahFilter || category !== 'Semua')
+
+  function update(values) {
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(values)) {
+      if (!value || value === DEFAULT_FILTER[key] || (key === 'kategori' && value === 'Semua')) {
+        next.delete(key)
+      } else {
+        next.set(key, value)
+      }
+    }
+    setParams(next, { replace: true })
+  }
+
+  const reset = () => update({ ...DEFAULT_FILTER, kategori: 'Semua', q: '' })
+  const query = keyword.trim().toLowerCase()
+  const visibleItems = items.filter((item) => {
+    if (item.status === 'draft') return false
+    if (category !== 'Semua' && item.kategori !== category) return false
+    if (query && ![item.nama, item.kategori, item.jurusan].some((text) => text?.toLowerCase().includes(query))) return false
+    if (filter.jarakM && item.jarakM > filter.jarakM) return false
+    if (filter.kondisi && item.kondisi !== filter.kondisi) return false
+    return true
+  })
+  if (filter.urutan === 'terendah') visibleItems.sort((a, b) => a.harga - b.harga)
+  if (filter.urutan === 'tertinggi') visibleItems.sort((a, b) => b.harga - a.harga)
 
   return (
     <Page>
-      <TopBar />
+      <TopBar>
+        <div role="search" className="order-last flex h-[52px] w-full items-center rounded-chip border border-border bg-surface focus-within:border-forest focus-within:ring-2 focus-within:ring-lime lg:order-first lg:h-14 lg:flex-1">
+          <Search size={20} className="ml-4 shrink-0 text-text-muted" />
+          <input
+            value={keyword}
+            onChange={(event) => update({ q: event.target.value })}
+            placeholder="Cari barang, buku, atau jurusan"
+            aria-label="Cari barang, buku, atau jurusan"
+            className="h-full min-w-0 flex-1 bg-transparent px-3 text-body text-forest placeholder:text-text-muted focus:outline-none"
+          />
+          {keyword && (
+            <button type="button" aria-label="Hapus pencarian" onClick={() => update({ q: '' })}
+              className="grid h-11 w-11 shrink-0 place-items-center text-text-muted">
+              <X size={18} />
+            </button>
+          )}
+          <span className="h-6 w-px bg-border" />
+          <button
+            type="button"
+            onClick={() => setDraft(filter)}
+            aria-label={jumlahFilter ? `Filter, ${jumlahFilter} aktif` : 'Filter'}
+            className="flex h-full shrink-0 items-center justify-center gap-2 rounded-r-chip px-4 text-body font-semibold text-forest hover:bg-lime-tint"
+          >
+            <SlidersHorizontal size={20} />
+            <span className="hidden lg:inline">Filter</span>
+            {jumlahFilter > 0 && <span className="rounded-chip bg-lime px-2 text-caption">{jumlahFilter}</span>}
+          </button>
+        </div>
+      </TopBar>
 
-      <BannerCarousel />
-
-      <InstallApp />
-
-      <div className="mt-4 flex h-[52px] items-center rounded-chip bg-surface shadow-float lg:mt-6 lg:h-14 lg:max-w-[680px]">
-        <Search size={20} strokeWidth={2} className="ml-4 shrink-0 text-text-muted" />
-        <input
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
-          placeholder="Cari barang kos atau buku..."
-          aria-label="Cari barang kos atau buku"
-          className="h-full w-full min-w-0 bg-transparent px-3 text-body text-forest placeholder:text-text-muted focus:outline-none"
-        />
-        <span className="h-6 w-px bg-border" />
-        <button
-          type="button"
-          onClick={() => setFilterOpen(true)}
-          aria-label="Filter"
-          className="flex h-full w-14 shrink-0 items-center justify-center rounded-r-chip text-forest transition-colors duration-150 hover:bg-lime-tint"
-        >
-          <SlidersHorizontal size={20} strokeWidth={2} />
-        </button>
-      </div>
+      {!mencari && <BannerCarousel />}
 
       {/* py-1 memberi ruang agar area sentuh chip yang diperluas tidak terpotong overflow-x.
           Di desktop chip dibungkus ke baris baru, bukan digulir. */}
@@ -112,7 +117,8 @@ export default function Home() {
             <button
               key={name}
               type="button"
-              onClick={() => onSelectCategory(name)}
+              aria-pressed={active}
+              onClick={() => update({ kategori: name })}
               className={`chip shrink-0 ${active ? 'chip-active' : 'chip-idle'}`}
             >
               <Icon size={16} strokeWidth={2} />
@@ -122,26 +128,28 @@ export default function Home() {
         })}
       </div>
 
-      {/* Jalur khusus buku: cari per jurusan dan semester */}
-      <Link
-        to="/buku"
-        className="mt-3 flex items-center gap-3 rounded-photo border border-border bg-surface p-3 transition-colors duration-150 hover:bg-lime-tint"
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
-          <BookOpen size={20} strokeWidth={2} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-card text-forest">Buku kuliah semester ini</span>
-          <span className="block text-caption text-text-muted">
-            Cari sesuai jurusan dan semestermu
-          </span>
-        </span>
-        <ArrowRight size={18} strokeWidth={2} className="shrink-0 text-forest" />
-      </Link>
-
-      <div className="mt-5 lg:mt-8">
-        <h2 className="text-section text-forest lg:text-title">Terbaru di dekatmu</h2>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 lg:mt-6">
+        <h1 className="text-section text-forest lg:text-title" aria-live="polite">
+          {mencari ? `${visibleItems.length} hasil` : 'Jelajahi barang'}
+        </h1>
+        {mencari && (
+          <button type="button" onClick={reset} className="tap-44 text-body font-semibold text-forest underline">
+            Reset semua
+          </button>
+        )}
+        {(!mencari || category === 'Buku') && (
+          <Link to="/buku" className="tap-44 inline-flex items-center gap-1 text-caption font-bold text-forest hover:underline lg:text-body">
+            <BookOpen size={17} /> Buku per jurusan <ChevronRight size={16} />
+          </Link>
+        )}
       </div>
+      {jumlahFilter > 0 && (
+        <p className="mt-2 text-body text-text-muted">
+          {[filter.kondisi, filter.jarakM && `Maksimal ${filter.jarakM} m`,
+            filter.urutan === 'terendah' && 'Harga terendah',
+            filter.urutan === 'tertinggi' && 'Harga tertinggi'].filter(Boolean).join(' · ')}
+        </p>
+      )}
       {visibleItems.length === 0 ? (
         <div className="card mt-4 p-6 text-center">
           <p className="text-body text-text-muted">
@@ -163,12 +171,17 @@ export default function Home() {
         </div>
       )}
 
+      {!mencari && <InstallApp />}
       <FilterSheet
-        open={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        filter={filter}
-        onChange={setFilter}
-        onReset={() => setFilter(DEFAULT_FILTER)}
+        open={Boolean(draft)}
+        onClose={() => setDraft(null)}
+        filter={draft || filter}
+        onChange={setDraft}
+        onReset={() => setDraft(DEFAULT_FILTER)}
+        onApply={() => {
+          update(draft)
+          setDraft(null)
+        }}
       />
     </Page>
   )
