@@ -57,7 +57,7 @@ export default function LengkapiProfil() {
   }
 
   return (
-    <Page width="medium">
+    <Page width="account">
       <button
         type="button"
         onClick={() => navigate('/')}

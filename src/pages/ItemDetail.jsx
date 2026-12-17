@@ -119,7 +119,7 @@ export default function ItemDetail() {
           type="button"
           onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate('/')}
           aria-label="Kembali"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <ArrowLeft size={20} strokeWidth={2} />
         </button>
@@ -143,17 +143,17 @@ export default function ItemDetail() {
 
       {/* Desktop: foto menempel di kiri, informasi di kanan */}
       <div className="mt-3 lg:grid lg:grid-cols-[40%_minmax(0,1fr)] lg:items-start lg:gap-6 xl:gap-10 lg:pt-2">
-        <div className="lg:sticky lg:top-6">
+        <div className="mx-auto w-full max-w-[520px] lg:sticky lg:top-6">
           <ProductGallery key={id} item={item} />
         </div>
 
         <div className="min-w-0 [overflow-wrap:anywhere]">
           <p className="mt-4 text-caption font-semibold text-text-muted lg:mt-0">{item.kategori}</p>
           <h1 className="mt-1 text-title text-forest">{item.nama}</h1>
-          <p className="mt-1 text-hero text-forest">{formatPrice(item.harga)}</p>
+          <p className="mt-2 text-hero tabular-nums text-forest">{formatPrice(item.harga)}</p>
 
           {hemat > 0 && (
-            <p className="mt-2 inline-flex rounded-chip bg-lime-tint px-3 py-1.5 text-caption font-semibold text-forest">
+            <p className="mt-2 inline-flex rounded-thumb bg-lime-tint px-3 py-1.5 text-caption font-semibold text-forest">
               Hemat {formatPrice(hemat)} dari harga baru {formatPrice(item.hargaBaru)}
             </p>
           )}
@@ -163,7 +163,7 @@ export default function ItemDetail() {
             {item.lokasiSerahTerima} · {formatDistance(item.jarakM)} dari kampus
           </div>
 
-          <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:mt-5 lg:max-w-none lg:translate-x-0 lg:px-0">
+          <div className="action-bar fixed bottom-4 left-1/2 z-30 w-full max-w-[720px] -translate-x-1/2 px-4 lg:static lg:mt-5 lg:max-w-none lg:translate-x-0 lg:px-0">
             <div className="flex gap-2 rounded-bar bg-surface p-3 shadow-float lg:bg-transparent lg:p-0 lg:shadow-none">
               {!isMine && (
                 <button type="button" onClick={onAsk} disabled={pending} className="btn-secondary flex-1 px-3">

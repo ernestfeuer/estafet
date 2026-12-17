@@ -76,12 +76,12 @@ export default function Home() {
   return (
     <Page>
       <TopBar>
-        <div role="search" className="order-last flex h-[52px] w-full items-center rounded-chip border border-border bg-surface focus-within:border-forest focus-within:ring-2 focus-within:ring-lime lg:order-first lg:h-14 lg:flex-1">
+        <div role="search" className="order-last flex h-12 w-full items-center rounded-photo border border-forest/20 bg-surface focus-within:border-forest focus-within:ring-2 focus-within:ring-lime lg:order-first lg:h-[52px] lg:flex-1">
           <Search size={20} className="ml-4 shrink-0 text-text-muted" />
           <input
             value={keyword}
             onChange={(event) => update({ q: event.target.value })}
-            placeholder="Cari barang, buku, atau jurusan"
+            placeholder="Cari barang atau buku"
             aria-label="Cari barang, buku, atau jurusan"
             className="h-full min-w-0 flex-1 bg-transparent px-3 text-body text-forest placeholder:text-text-muted focus:outline-none"
           />
@@ -96,7 +96,7 @@ export default function Home() {
             type="button"
             onClick={() => setDraft(filter)}
             aria-label={jumlahFilter ? `Filter, ${jumlahFilter} aktif` : 'Filter'}
-            className="flex h-full shrink-0 items-center justify-center gap-2 rounded-r-chip px-4 text-body font-semibold text-forest hover:bg-lime-tint"
+            className="flex h-full shrink-0 items-center justify-center gap-2 rounded-r-photo px-3 lg:px-5 text-body font-semibold text-forest hover:bg-lime-tint"
           >
             <SlidersHorizontal size={20} />
             <span className="hidden lg:inline">Filter</span>
@@ -109,7 +109,7 @@ export default function Home() {
 
       {/* py-1 memberi ruang agar area sentuh chip yang diperluas tidak terpotong overflow-x.
           Di desktop chip dibungkus ke baris baru, bukan digulir. */}
-      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+      <div className="-mx-4 mt-3 flex no-scrollbar gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
         {CATEGORIES.map((name) => {
           const active = category === name
           const Icon = CATEGORY_ICONS[name] || Shapes
@@ -128,7 +128,7 @@ export default function Home() {
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 lg:mt-6">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 lg:mt-5">
         <h1 className="text-section text-forest lg:text-title" aria-live="polite">
           {mencari ? `${visibleItems.length} hasil` : 'Jelajahi barang'}
         </h1>
@@ -139,7 +139,7 @@ export default function Home() {
         )}
         {(!mencari || category === 'Buku') && (
           <Link to="/buku" className="tap-44 inline-flex items-center gap-1 text-caption font-bold text-forest hover:underline lg:text-body">
-            <BookOpen size={17} /> Buku per jurusan <ChevronRight size={16} />
+            <BookOpen className="hidden sm:block" size={17} /> Buku per jurusan <ChevronRight size={16} />
           </Link>
         )}
       </div>
@@ -164,7 +164,7 @@ export default function Home() {
           </button>
         </div>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:mt-4 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 md:grid-cols-3 lg:gap-y-8 xl:grid-cols-4">
           {visibleItems.map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}

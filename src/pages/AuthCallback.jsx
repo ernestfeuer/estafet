@@ -1,3 +1,4 @@
+import LogoHorizontal from '../components/LogoHorizontal.jsx'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
 
@@ -77,7 +78,8 @@ export default function AuthCallback() {
   }, [])
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-forest px-5 text-center text-body text-lime-tint">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-frame px-5 text-center text-body text-forest" role="status">
+      <LogoHorizontal height={42} />
       {pesan}
     </main>
   )

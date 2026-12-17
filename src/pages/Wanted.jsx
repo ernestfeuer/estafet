@@ -68,7 +68,7 @@ export default function Wanted() {
       <button
         type="button"
         onClick={() => setFormOpen(true)}
-        className="btn-primary mt-4 lg:max-w-[280px]"
+        className="btn-primary mt-4 sm:max-w-[280px]"
       >
         <Plus size={20} strokeWidth={2} />
         Pasang Permintaan
@@ -88,11 +88,11 @@ export default function Wanted() {
           />
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4">
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
           {requests.map((request) => {
             const buyer = getUser(request.buyerId)
             return (
-              <article key={request.id} className="card overflow-hidden">
+              <article key={request.id} className="card flex flex-col overflow-hidden">
                 <div className="flex items-start gap-3 p-4">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
                     <PackageSearch size={20} strokeWidth={2} />
@@ -101,7 +101,7 @@ export default function Wanted() {
                     <h2 className="text-card text-forest">
                       Dicari: {request.namaBarang}
                     </h2>
-                    <p className="mt-1 inline-flex items-center gap-1 rounded-chip bg-lime-tint px-2.5 py-1 text-price text-forest">
+                    <p className="mt-1 flex items-center gap-1.5 text-body font-semibold tabular-nums text-forest">
                       <Wallet size={14} strokeWidth={2} />
                       Maksimal {formatPrice(request.hargaMaks)}
                     </p>

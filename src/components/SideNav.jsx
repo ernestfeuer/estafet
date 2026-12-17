@@ -19,7 +19,7 @@ import { useApp } from '../context/AppContext.jsx'
 import { formatRating } from '../utils/format.js'
 
 // Navigasi desktop bergaya panel terang ala referensi: brand di atas,
-// kolom cari, menu dengan pil putih sebagai penanda aktif, pemisah grup,
+// kolom cari, menu dengan latar hijau hutan sebagai penanda aktif, pemisah grup,
 // dan kartu pengguna di bawah. Tampil hanya pada layar >= 1024 px;
 // di ponsel navigasi bawah (BottomNav) yang dipakai.
 const GRUP_UTAMA = [
@@ -73,8 +73,8 @@ export default function SideNav() {
   const itemKelas = (active) =>
     `flex h-11 items-center gap-3 rounded-control px-3.5 text-body transition-colors duration-150 ${
       active
-        ? 'bg-surface font-semibold text-forest shadow-pill'
-        : 'font-medium text-text-muted hover:bg-white/60 hover:text-forest'
+        ? 'bg-forest font-semibold text-white'
+        : 'font-medium text-text-muted hover:bg-frame hover:text-forest'
     }`
 
   // Satu daftar menu: grup utama, pemisah, lalu grup akun (dengan badge).
@@ -85,17 +85,17 @@ export default function SideNav() {
   ]
 
   return (
-    <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[260px] overflow-y-auto flex-col bg-frame px-4 py-6 lg:flex">
+    <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[260px] overflow-y-auto flex-col border-r border-border bg-surface px-4 py-6 lg:flex">
       <Link to="/" aria-label="Estafet, ke beranda" className="inline-flex w-fit px-1.5 py-1">
         <LogoHorizontal height={38} />
       </Link>
 
-      <p className="mt-1 px-1.5 text-body text-text-muted">Halo, {firstName}</p>
+      <p className="mt-1 truncate px-1.5 text-body text-text-muted">Halo, {firstName}</p>
 
       {/* Kolom cari: mengirim kata kunci ke Beranda lewat parameter ?q= */}
       <form
         onSubmit={submitCari}
-        className={pathname === '/' ? 'hidden' : 'mt-4 flex h-11 shrink-0 items-center gap-2.5 rounded-control bg-white/50 px-3.5'}
+        className={pathname === '/' ? 'hidden' : 'mt-4 flex h-11 shrink-0 items-center gap-2.5 rounded-control bg-cream px-3.5 focus-within:ring-2 focus-within:ring-forest'}
       >
         <Search size={18} strokeWidth={2} className="shrink-0 text-text-muted" />
         <input
@@ -108,7 +108,7 @@ export default function SideNav() {
         />
       </form>
 
-      <nav className="mt-4 flex flex-col">
+      <nav aria-label="Menu utama" className="mt-6 flex flex-col gap-1">
         {daftarMenu.map((item) => {
           if (item.tipe === 'pemisah') {
             return <div key="pemisah" className="my-3 h-px bg-border/70" role="presentation" />
@@ -120,7 +120,7 @@ export default function SideNav() {
               <Icon size={20} strokeWidth={active ? 2.2 : 2} />
               <span className="flex-1">{item.label}</span>
               {item.badge && pesananAktif > 0 && (
-                <span className="rounded-badge bg-forest px-2 py-0.5 text-caption font-bold text-white">
+                <span className="rounded-badge bg-lime-tint px-2 py-0.5 text-caption font-bold text-forest">
                   {pesananAktif}
                 </span>
               )}
@@ -136,7 +136,7 @@ export default function SideNav() {
 
       <InstallApp variant="nav" />
 
-      <div className="mt-auto flex items-center gap-2 rounded-control bg-white/50 p-3">
+      <div className="mt-auto flex items-center gap-2 rounded-control bg-frame p-3">
         <NavLink to="/profil" className="flex min-w-0 flex-1 items-center gap-3">
           <SmartImage
             src={currentUser.fotoUrl}

@@ -52,7 +52,7 @@ function TombolTab({ label, aktif, jumlah, onClick, disabled }) {
       aria-pressed={aktif}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center rounded-chip px-4 text-caption font-semibold ${
+      className={`inline-flex min-h-11 items-center rounded-control px-4 text-caption font-semibold ${
         aktif ? 'bg-forest text-white' : 'bg-lime-tint text-forest'
       }`}
     >
@@ -254,7 +254,7 @@ export default function Admin() {
   }
 
   return (
-    <Page width="medium" className="break-words">
+    <Page className="break-words">
       <button
         type="button"
         onClick={() => navigate('/profil')}
@@ -269,7 +269,7 @@ export default function Admin() {
         Kelola komisi, verifikasi, laporan, dan kualitas komunitas Estafet.
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Metric
           icon={<PackageCheck size={20} strokeWidth={2} />}
           label="Barang aktif"
@@ -381,7 +381,7 @@ export default function Admin() {
                 key={status}
                 type="button"
                 onClick={() => { setStatusKomisi(status); setHalaman(1) }}
-                className={`inline-flex min-h-11 items-center rounded-chip px-3 text-caption font-semibold ${
+                className={`inline-flex min-h-11 items-center rounded-control px-3 text-caption font-semibold ${
                   statusKomisi === status ? 'bg-forest text-white' : 'bg-lime-tint text-forest'
                 }`}
               >
@@ -392,7 +392,7 @@ export default function Admin() {
 
           <div className="mt-3 overflow-x-auto rounded-card border border-border bg-white">
             <table className="w-full min-w-[520px] text-left text-caption">
-              <thead className="bg-lime-tint text-forest">
+              <thead className="bg-frame text-forest">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Barang</th>
                   <th className="px-3 py-2 font-semibold">Penjual</th>
@@ -410,13 +410,13 @@ export default function Admin() {
                 ) : (
                   baris.map((row) => (
                     <tr key={row.id} className="border-t border-border">
-                      <td className="px-3 py-2 text-forest">
+                      <td className="px-3 py-3 text-forest">
                         {row.barang}
                         <span className="block text-text-muted">
                           {formatPrice(row.harga)} · {row.status}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-text-muted">{row.penjual}</td>
+                      <td className="px-3 py-3 text-text-muted">{row.penjual}</td>
                       <td className="px-3 py-2 text-right font-semibold text-forest">
                         {formatPrice(row.komisi)}
                       </td>
@@ -433,7 +433,7 @@ export default function Admin() {
                               if (hasil) segarkan()
                             })
                           }
-                          className="rounded-chip bg-lime-tint px-2 py-1 font-semibold text-forest disabled:opacity-50"
+                          className="min-h-11 rounded-control bg-lime-tint px-3 py-1 font-semibold text-forest disabled:opacity-50"
                         >
                           {row.status === 'tercatat' ? 'Tandai cair' : 'Batalkan'}
                         </button>
@@ -680,20 +680,20 @@ export default function Admin() {
               ) : (
                 baris.map((row) => (
                   <tr key={row.id} className="border-t border-border">
-                    <td className="px-3 py-2 text-forest">
+                    <td className="px-3 py-3 text-forest">
                       {row.nama}
                       <span className="block text-text-muted">{row.jurusan || '-'}</span>
                     </td>
-                    <td className="px-3 py-2 text-text-muted">
+                    <td className="px-3 py-3 text-text-muted">
                       {row.aktif ? 'Aktif' : 'Nonaktif'} · {row.verifikasi}
                     </td>
-                    <td className="px-3 py-2 text-text-muted">{row.barang}</td>
+                    <td className="px-3 py-3 text-text-muted">{row.barang}</td>
                     <td className="px-3 py-2">
                       <button
                         type="button"
                         onClick={() => ubahAkun(row)}
                         disabled={Boolean(sibuk) || row.id === currentUser.id}
-                        className={`rounded-chip px-2 py-1 font-semibold ${
+                        className={`min-h-11 rounded-control px-3 py-1 font-semibold disabled:opacity-50 ${
                           row.aktif ? 'bg-danger-bg text-danger' : 'bg-success-bg text-success'
                         }`}
                       >
@@ -725,10 +725,10 @@ export default function Admin() {
               ) : (
                 baris.map((row) => (
                   <tr key={row.id} className="border-t border-border">
-                    <td className="px-3 py-2 text-forest">{row.aksi}</td>
-                    <td className="px-3 py-2 text-text-muted">{row.aktor}</td>
-                    <td className="px-3 py-2 text-text-muted">{JSON.stringify(row.detail)}</td>
-                    <td className="px-3 py-2 text-text-muted"><Waktu nilai={row.waktu} /></td>
+                    <td className="px-3 py-3 text-forest">{row.aksi}</td>
+                    <td className="px-3 py-3 text-text-muted">{row.aktor}</td>
+                    <td className="px-3 py-3 text-text-muted">{JSON.stringify(row.detail)}</td>
+                    <td className="px-3 py-3 text-text-muted"><Waktu nilai={row.waktu} /></td>
                   </tr>
                 ))
               )}

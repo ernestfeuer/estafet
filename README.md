@@ -119,15 +119,13 @@ Logika berada di `src/utils/suggestPrice.js`.
 
 ## Catatan desain
 
-Acuan tampilan: **`DESIGN_v2.md`** (Lime dan Hijau Hutan), menggantikan `DESIGN.md` versi pertama.
+Identitas Estafet mengikuti DESIGN_v2.md. Nilai terbaru ada di tailwind.config.js dan src/index.css.
 
-- **Palet:** `lime #A4CF3A` untuk isian (tombol utama, chip aktif, tab aktif, saklar, banner), `forest #14301A` untuk semua teks dan ikon, `lime-tint #EAF4D3` untuk latar chip dan ilustrasi, `cream #F7F9EE` untuk latar halaman, latar luar layar lebar `#EEF2E2`.
-- **Aturan kontras:** lime tidak pernah dipakai sebagai warna teks, dan tidak ada teks putih di atas lime. Di atas lime selalu `forest`.
-- **Bentuk:** kartu 20 px, foto 16 px, banner dan foto besar 24 px, miniatur 12 px, tombol/input/chip bulat penuh. Tombol dan input tinggi 52 px. Kartu memakai garis, bukan bayangan — **kecuali** rel samping desktop (revisi 2026-11-28 mengikuti referensi `design/reference/`): menu aktif berupa pil putih dengan bayangan halus token `shadow-pill`, panel memakai `frame #EEF2E2`, dan badge Pesanan `rounded-badge` warna forest.
-- **Layout:** responsif. Ponsel: lebar maksimal 480 px dengan navigasi pil melayang di bawah. Desktop (≥ 1024 px): rel samping 260 px berisi logo, menu, tombol Jual, dan kartu pengguna; kanvas 960–1180 px sesuai halaman. Kisi barang 2 kolom di ponsel, 3 kolom ≥ 768 px, 4 kolom ≥ 1280 px. Detail dan Jual memakai dua kolom di desktop (foto di kiri, isi di kanan).
-- **Navigasi:** pil putih melayang 64 px (maksimal 440 px, 16 px dari bawah). Menu aktif berupa pil `lime-tint` dengan ikon dan label; menu tidak aktif hanya ikon. Navigasi disembunyikan di **Detail barang** dan **Jual barang** karena keduanya punya bar tombol melayang sendiri.
+- Hijau hutan menandai kategori dan menu desktop yang dipilih. Tombol utama memakai warna lime dengan teks hijau hutan.
+- Kartu memakai sudut 16 px, kolom isian dan tombol 12 px. Tombol utama setinggi 52 px dan kolom isian 48 px.
+- Katalog menampilkan dua kolom di ponsel, tiga mulai 768 px dan empat mulai 1280 px. Layar mulai 1024 px memakai navigasi samping selebar 260 px.
+- Navigasi bawah menampilkan ikon dan label. Detail barang dan Jual memakai bilah aksi sendiri. Halaman masuk dan dokumen kebijakan menyembunyikan navigasi bawah.
 - **Gambar barang:** demo menggunakan 30 foto asli dari folder public/produk. Mode Supabase mengambil URL dari tabel item_photos. Kalau pengguna mengunggah foto sendiri di form Jual, foto itu yang dipakai. Kalau foto gagal dimuat, `ProductImage` otomatis kembali ke ilustrasi SVG di `src/components/ProductIllustration.jsx`.
-- **Navigasi bawah:** lima slot sama lebar (Beranda, Dicari, Jual, Pesanan, Profil) supaya jarak antar ikon rata. Tombol Jual berupa lingkaran lime 48 px sebaris dengan ikon lain, dan menu aktif ditandai pil `lime-tint` di belakang ikonnya.
 - Font Plus Jakarta Sans (Google Fonts), cadangan `system-ui`.
 
 ## Berkas pendukung

@@ -127,12 +127,12 @@ export default function Legal({ kind = 'privasi' }) {
   const isi = ISI[kind] || ISI.privasi
 
   return (
-    <Page width="medium" bare>
+    <Page width="reading" bare>
       <div className="flex items-center gap-2">
         <Link
           to="/profil"
           aria-label="Kembali ke profil"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <ArrowLeft size={20} strokeWidth={2} />
         </Link>
@@ -148,15 +148,15 @@ export default function Legal({ kind = 'privasi' }) {
         {isi.ringkas}
       </p>
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-5 divide-y divide-border rounded-card border border-border bg-surface px-5 sm:px-7">
         {isi.bagian.map((bagian) => (
-          <section key={bagian.judul} className="card p-4">
+          <section key={bagian.judul} className="py-5">
             <h2 className="text-card text-forest">{bagian.judul}</h2>
             <ul className="mt-2 space-y-2">
               {bagian.poin.map((teks) => (
                 <li
                   key={teks}
-                  className="flex gap-2 text-body text-text-muted"
+                  className="flex gap-3 text-body leading-6 text-text-muted"
                 >
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-chip bg-lime" />
                   <span>{teks}</span>

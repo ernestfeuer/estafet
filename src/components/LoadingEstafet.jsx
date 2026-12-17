@@ -8,15 +8,15 @@ export default function LoadingEstafet() {
     <main
       role="status"
       aria-live="polite"
-      className="flex min-h-screen flex-col items-center justify-center gap-5 overflow-hidden bg-[#EAF1CF] px-6 text-forest"
+      className="flex min-h-screen flex-col items-center justify-center gap-5 overflow-hidden bg-frame px-6 text-forest"
     >
-      <LogoHorizontal height={56} className="animate-pulse motion-reduce:animate-none" />
+      <LogoHorizontal height={56} />
 
       <div className="flex items-center gap-1.5" aria-hidden="true">
         {[0, 1, 2].map((indeks) => (
           <span
             key={indeks}
-            className="h-2 w-2 animate-bounce rounded-full bg-forest motion-reduce:animate-none"
+            className="h-2 w-2 animate-pulse rounded-full bg-forest motion-reduce:animate-none"
             style={{ animationDelay: `${indeks * 120}ms` }}
           />
         ))}

@@ -28,7 +28,7 @@ export default function Books() {
         <Link
           to="/"
           aria-label="Kembali"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <ArrowLeft size={20} strokeWidth={2} />
         </Link>
@@ -45,7 +45,7 @@ export default function Books() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setJurusan('Semua')}
+            aria-pressed={jurusan === 'Semua'} onClick={() => setJurusan('Semua')}
             className={`chip ${jurusan === 'Semua' ? 'chip-active' : 'chip-idle'}`}
           >
             Semua jurusan
@@ -54,7 +54,7 @@ export default function Books() {
             <button
               key={major}
               type="button"
-              onClick={() => setJurusan(major)}
+              aria-pressed={jurusan === major} onClick={() => setJurusan(major)}
               className={`chip ${jurusan === major ? 'chip-active' : 'chip-idle'}`}
             >
               {major}
@@ -67,12 +67,12 @@ export default function Books() {
         <p className="label">Semester</p>
         {/* py-1 memberi ruang agar area sentuh chip yang diperluas tidak terpotong overflow-x.
             Di desktop chip dibungkus, tidak digulir. */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+        <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           {SEMESTERS.map((value) => (
             <button
               key={value}
               type="button"
-              onClick={() => setSemester(value)}
+              aria-pressed={semester === value} onClick={() => setSemester(value)}
               className={`chip shrink-0 ${semester === value ? 'chip-active' : 'chip-idle'}`}
             >
               {value === 'Semua' ? 'Semua semester' : `Semester ${value}`}
@@ -95,15 +95,15 @@ export default function Books() {
           />
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 lg:mt-6 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid gap-3 lg:mt-6 md:grid-cols-2 xl:grid-cols-3">
           {visibleBooks.map((book) => (
             <Link
               key={book.id}
               to={`/barang/${book.id}`}
               className="card flex gap-3 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-forest/25"
             >
-              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-thumb bg-lime-tint">
-                <ProductImage item={book} className="h-full w-full" />
+              <div className="h-28 w-20 shrink-0 overflow-hidden rounded-thumb bg-cream">
+                <ProductImage item={book} className="h-full w-full !bg-cream !object-contain" />
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="line-clamp-2 text-card text-forest">{book.nama}</h2>

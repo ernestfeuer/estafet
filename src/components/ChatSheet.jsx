@@ -105,7 +105,7 @@ function Conversation({ thread, onClose }) {
             className="field min-w-0 flex-1"
           />
           <button type="submit" aria-label="Kirim pesan" disabled={sending || !teks.trim()}
-            className="btn-primary w-[52px] shrink-0 px-0">
+            className="btn-primary h-12 min-h-12 w-12 shrink-0 px-0">
             <Send size={20} />
           </button>
         </form>
@@ -190,15 +190,16 @@ function Conversation({ thread, onClose }) {
               <div
                 className={`max-w-[85%] rounded-photo px-3 py-2 ${
                   milikku
-                    ? 'rounded-br-sm bg-lime-tint text-forest'
-                    : 'rounded-bl-sm bg-cream text-forest'
+                    ? 'rounded-br-sm bg-forest text-white'
+                    : 'rounded-bl-sm bg-frame text-forest'
                 }`}
               >
                 <p className="whitespace-pre-line text-body [overflow-wrap:anywhere]">{message.teks}</p>
-                <p className="mt-1 flex items-center justify-end gap-1 text-caption text-text-muted">
+                <p className={'mt-1 flex items-center justify-end gap-1 text-caption tabular-nums ' +
+                  (milikku ? 'text-on-forest-muted' : 'text-text-muted')}>
                   {message.waktu}
                   {milikku && (message.dibaca
-                    ? <CheckCheck size={16} aria-label="Dibaca" className="text-success" />
+                    ? <CheckCheck size={16} aria-label="Dibaca" className="text-lime" />
                     : <Check size={15} aria-label="Terkirim" />)}
                 </p>
               </div>

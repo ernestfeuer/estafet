@@ -166,7 +166,7 @@ export default function Orders() {
         <p className="mt-1 text-body text-text-muted">Atur pertemuan dan pantau serah terima barang.</p>
       </header>
 
-      <div className="mt-4 flex gap-1 rounded-chip border border-border bg-surface p-1 lg:max-w-[480px]">
+      <div className="mt-5 flex gap-1 rounded-photo bg-frame p-1 sm:max-w-[480px]">
         {TABS.map((item) => {
           const Icon = item.icon
           const active = tab === item.key
@@ -177,8 +177,8 @@ export default function Orders() {
               aria-label={item.label}
               aria-pressed={active}
               onClick={() => setParams({ tab: item.key }, { replace: true })}
-              className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-chip text-body font-semibold transition-colors duration-150 ${
-                active ? 'bg-lime text-forest' : 'text-forest'
+              className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-control text-body font-semibold transition-colors duration-150 ${
+                active ? 'bg-surface text-forest shadow-pill' : 'text-text-muted hover:text-forest'
               }`}
             >
               <Icon className="hidden min-[370px]:block" size={16} />
@@ -208,7 +208,7 @@ export default function Orders() {
             />
           </div>
         ) : (
-          <div className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4">
+          <div className="mt-5 grid gap-3 md:grid-cols-2 lg:gap-4">
             {threadList.map((thread) => {
               const lawan =
                 thread.buyerId === currentUser.id ? thread.sellerId : thread.buyerId
@@ -267,7 +267,7 @@ export default function Orders() {
           />
         </div>
       ) : (
-        <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+        <div className="mt-5 grid items-start gap-5 xl:grid-cols-2">
           {list.map((transaction) => {
             const item = getItem(transaction.itemId)
             const reviewed = reviews.some((r) => r.transactionId === transaction.id && r.fromUserId === currentUser.id)

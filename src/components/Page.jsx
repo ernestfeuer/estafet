@@ -6,7 +6,7 @@ const positions = new Map()
 
 /**
  * Lebar halaman:
- * - ponsel: 480 px (bingkai penuh)
+ * - ponsel dan tablet mengikuti layar dengan batas per jenis halaman
  * - desktop: `wide` 1180 px, `medium` 960 px, `form` 1080 px
  * `withBar` dipakai di Detail barang dan Jual barang yang punya bar tombol.
  * Di desktop bar itu jadi bagian alur (tidak lagi melayang), jadi padding bawahnya kecil.
@@ -14,9 +14,11 @@ const positions = new Map()
  * tidak ada ruang kosong besar di bawah.
  */
 const WIDTH = {
-  wide: 'lg:max-w-[1180px]',
-  medium: 'lg:max-w-[960px]',
-  form: 'lg:max-w-[1080px]',
+  reading: 'md:max-w-[760px] lg:max-w-[820px]',
+  account: 'md:max-w-[720px] lg:max-w-[780px]',
+  wide: 'md:max-w-[960px] lg:max-w-[1180px]',
+  medium: 'md:max-w-[760px] lg:max-w-[960px]',
+  form: 'md:max-w-[720px] lg:max-w-[1080px]',
 }
 
 export default function Page({
@@ -41,12 +43,12 @@ export default function Page({
   const padding = bare
     ? 'pb-8 lg:pb-16'
     : withBar
-      ? 'pb-[124px] lg:pb-16'
-      : 'pb-[112px] lg:pb-16'
+      ? 'pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16'
+      : 'pb-[calc(104px+env(safe-area-inset-bottom))] lg:pb-16'
 
   return (
     <main
-      className={`mx-auto w-full max-w-[480px] px-4 pt-4 lg:px-10 lg:pt-8 ${WIDTH[width]} ${padding} ${className}`}
+      className={`mx-auto w-full max-w-[600px] px-4 pt-4 sm:px-6 lg:px-8 lg:pt-7 xl:px-10 ${WIDTH[width]} ${padding} ${className}`}
     >
       {children}
     </main>

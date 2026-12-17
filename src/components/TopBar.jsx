@@ -36,23 +36,23 @@ export default function TopBar({ children }) {
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 lg:flex-nowrap">
-      <div className="min-w-0 lg:hidden">
+      <div className="flex min-w-0 flex-1 items-center gap-3 lg:hidden">
         {/* Di desktop logo sudah ada di rel samping, jadi tidak diulang di sini */}
         <Link
           to="/"
           aria-label="Estafet, ke beranda"
-          className="inline-flex py-2 lg:hidden"
+          className="inline-flex shrink-0 py-2 lg:hidden"
         >
           <LogoHorizontal height={30} />
         </Link>
         {/* Sapaan hanya di ponsel — di desktop sudah ada di rel samping */}
-        <p className="mt-1 truncate text-caption text-text-muted lg:hidden">
+        <p className="truncate text-caption text-text-muted lg:hidden">
           Halo, {firstName}
         </p>
       </div>
 
       {children}
-      <div className="relative flex items-center gap-2">
+      <div className="relative flex items-center gap-3">
         <button
           type="button"
           onClick={() => setBuka((prev) => !prev)}
@@ -62,7 +62,7 @@ export default function TopBar({ children }) {
               ? `${totalBelumDibaca} notifikasi belum dibaca`
               : 'Notifikasi'
           }
-          className="relative flex h-11 w-11 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="relative flex h-11 w-11 items-center justify-center rounded-chip border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <Bell size={20} strokeWidth={2} />
           {totalBelumDibaca > 0 && (
@@ -80,7 +80,7 @@ export default function TopBar({ children }) {
               onClick={() => setBuka(false)}
               className="fixed inset-0 z-40 cursor-default"
             />
-            <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-white p-3 shadow-float">
+            <div className="absolute right-0 top-full z-50 mt-2 max-h-[70dvh] overflow-y-auto overscroll-contain w-80 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-white p-3 shadow-float">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-card text-forest">Notifikasi</h2>
                 {jumlahNotifikasiBelumDibaca > 0 && (

@@ -63,9 +63,9 @@ export default function EmptyState({ art = 'box', title, description, action, il
   const Ilustrasi = illustration || ARTS[art] || EmptyBox
 
   return (
-    <div className="card flex flex-col items-center px-6 py-8 text-center">
+    <div className="flex flex-col items-center px-6 py-10 sm:py-14 text-center">
       <Ilustrasi />
-      {title && <p className="mt-4 text-card text-text">{title}</p>}
+      {title && <p className="mt-4 text-section text-forest">{title}</p>}
       {description && (
         <p className="mt-1 max-w-[280px] text-body text-text-muted">{description}</p>
       )}

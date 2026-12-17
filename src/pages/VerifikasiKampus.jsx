@@ -114,7 +114,7 @@ export default function VerifikasiKampus() {
   const bisaAjukan = status === 'belum' || status === 'ditolak'
 
   return (
-    <Page width="medium">
+    <Page width="account">
       <button
         type="button"
         onClick={() => navigate('/profil/lengkapi')}

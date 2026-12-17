@@ -15,16 +15,16 @@ export default function ItemCard({ item }) {
 
   return (
     <article
-      className="card relative min-w-0 p-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-forest/25 lg:p-2"
+      className="group relative flex min-w-0 flex-col"
     >
-      <div className="relative aspect-square overflow-hidden rounded-photo bg-lime-tint">
+      <div className="relative aspect-square overflow-hidden rounded-card border border-border bg-surface">
         <ProductImage
           item={item}
-          className={`h-full w-full ${isFaded ? 'opacity-50' : ''}`}
+          className={`h-full w-full !bg-surface !object-contain p-1 transition-transform duration-200 motion-safe:group-hover:scale-[1.03] ${isFaded ? 'opacity-50' : ''}`}
         />
 
         {item.status !== 'tersedia' && (
-          <span className="absolute left-2 top-2">
+          <span className="absolute bottom-2 left-2">
             <StatusChip status={item.status} />
           </span>
         )}
@@ -45,29 +45,26 @@ export default function ItemCard({ item }) {
             />
           </span>
         </button>
-
-        <span className="absolute bottom-2 left-2 rounded-chip bg-surface px-2 py-0.5 text-caption font-semibold text-forest">
-          {item.kategori}
-        </span>
       </div>
 
-      <div className="px-2 pb-2 pt-2.5">
-        <h3 className="min-h-[40px] text-card leading-snug text-forest">
+      <div className="flex flex-1 flex-col px-0.5 pt-2.5">
+        <div className="mb-1 flex flex-wrap items-center gap-x-1.5 text-caption text-text-muted">
+          <span>{item.kategori}</span>
+          <span aria-hidden="true">·</span>
+          <span>{item.kondisi}</span>
+        </div>
+        <h3 className="text-card leading-snug text-forest hover:underline">
           <Link to={`/barang/${item.id}`} className="line-clamp-2 break-words after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-forest">
             {item.nama}
           </Link>
         </h3>
 
-        <p className="mt-1 text-price text-forest">{formatPrice(item.harga)}</p>
+        <p className="mt-auto break-words pt-1 text-price text-forest">{formatPrice(item.harga)}</p>
 
-        <p className="mt-1.5 inline-flex items-center gap-1 text-caption text-text-muted">
-          <MapPin size={13} strokeWidth={2} />
+        <p className="mt-1 flex items-center gap-1 text-caption text-text-muted">
+          <MapPin className="shrink-0" size={13} strokeWidth={2} />
           {formatDistance(item.jarakM)} dari kampus
         </p>
-
-        <span className="mt-2 flex w-fit rounded-chip bg-lime-tint px-2.5 py-1 text-caption font-semibold text-forest">
-          {item.kondisi}
-        </span>
       </div>
     </article>
   )

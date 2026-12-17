@@ -1,5 +1,6 @@
+import LogoHorizontal from '../components/LogoHorizontal.jsx'
 import { useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 
@@ -131,20 +132,20 @@ export default function Masuk() {
 
   if (emailKonfirmasi) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-forest px-5 py-10">
-        <div className="w-full max-w-[440px] rounded-banner bg-surface p-7">
+      <main className="flex min-h-screen items-center justify-center bg-frame px-4 py-8">
+        <div className="w-full max-w-[440px] rounded-banner border border-border bg-surface p-5 sm:p-8">
           <div className="flex h-12 w-12 items-center justify-center rounded-chip bg-lime text-forest">
             <Mail size={24} strokeWidth={2} />
           </div>
-          <h1 className="mt-6 text-2xl font-bold text-forest">Cek email kamu</h1>
-          <p className="mt-2 text-body text-slate-600">
+          <h1 className="mt-6 text-title text-forest">Cek email kamu</h1>
+          <p className="mt-2 text-body text-text-muted">
             Akun berhasil dibuat, tapi belum bisa dipakai sampai emailnya
             dikonfirmasi. Tautan konfirmasi dikirim ke:
           </p>
-          <p className="mt-3 break-all rounded-chip bg-lime-tint px-3 py-2 text-body font-semibold text-forest">
+          <p className="mt-3 break-all rounded-thumb bg-lime-tint px-3 py-2 text-body font-semibold text-forest">
             {emailKonfirmasi}
           </p>
-          <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-body text-slate-600">
+          <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-body text-text-muted">
             <li>Buka kotak masuk email tersebut, tunggu sampai 1–2 menit.</li>
             <li>
               Cari pesan konfirmasi. Nama pengirimnya bisa muncul sebagai
@@ -152,7 +153,7 @@ export default function Masuk() {
             </li>
             <li>Klik tautan di dalamnya, lalu kembali ke sini dan masuk.</li>
           </ol>
-          <p className="mt-3 text-caption text-slate-500">
+          <p className="mt-3 text-caption text-text-muted">
             Belum muncul juga? Cek folder Spam/Promosi, atau tekan tombol kirim
             ulang di bawah. Jangan mendaftar berkali-kali dengan email yang sama
             — emailnya tidak akan dikirim ulang secara otomatis.
@@ -182,25 +183,18 @@ export default function Masuk() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-forest px-5 py-10">
-      <div className="w-full max-w-[440px] rounded-banner bg-surface p-7">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-chip bg-lime text-xl font-bold text-forest">
-            E
-          </div>
-          <div>
-            <p className="text-body font-bold text-forest">Estafet</p>
-            <p className="text-caption text-slate-500">Barang tidak dibuang, tapi diestafetkan.</p>
-          </div>
-        </div>
+    <main className="flex min-h-screen items-center justify-center bg-frame px-4 py-8">
+      <div className="w-full max-w-[440px] rounded-banner border border-border bg-surface p-5 sm:p-8">
+        <LogoHorizontal height={38} />
+        <p className="mt-1 text-caption text-text-muted">Barang tidak dibuang, tapi diestafetkan.</p>
 
-        <h1 className="mt-8 text-2xl font-bold text-forest">
+        <h1 className="mt-6 text-title text-forest">
           {daftarMode ? 'Buat akun Estafet' : 'Masuk ke akunmu'}
         </h1>
-        <p className="mt-2 text-body text-slate-600">
+        <p className="mt-2 text-body text-text-muted">
           {daftarMode
             ? 'Daftar dengan email atau lanjut lebih cepat memakai akun Google.'
-            : 'Percakapan dan pesanan tersimpan di server, jadi bisa dilanjutkan dari perangkat lain.'}
+            : 'Lanjutkan percakapan dan pantau pesananmu dari perangkat mana pun.'}
         </p>
 
         <button
@@ -213,14 +207,14 @@ export default function Masuk() {
           {googleSibuk ? 'Membuka Google…' : 'Lanjut dengan Google'}
         </button>
 
-        <div className="my-5 flex items-center gap-3 text-caption text-slate-400">
+        <div className="my-5 flex items-center gap-3 text-caption text-text-muted">
           <span className="h-px flex-1 bg-border" />
           atau dengan email
           <span className="h-px flex-1 bg-border" />
         </div>
 
         {daftarMode && (
-          <p className="mb-4 rounded-chip bg-lime-tint px-3 py-2 text-caption text-forest">
+          <p className="mb-4 rounded-thumb bg-lime-tint px-3 py-2 text-caption text-forest">
             Pernah masuk lewat Google dengan email yang sama? Pakai tombol
             “Lanjut dengan Google” di atas — akun Google tidak punya kata sandi,
             jadi tidak bisa didaftarkan ulang lewat email.
@@ -231,8 +225,8 @@ export default function Masuk() {
           {daftarMode && (
             <label className="block">
               <span className="mb-1.5 block text-caption font-semibold text-forest">Nama</span>
-              <span className="flex items-center gap-2 rounded-chip border border-border bg-surface px-3">
-                <UserRound size={18} className="shrink-0 text-slate-400" />
+              <span className="auth-input">
+                <UserRound size={18} className="shrink-0 text-text-muted" />
                 <input
                   type="text"
                   required
@@ -248,8 +242,8 @@ export default function Masuk() {
 
           <label className="block">
             <span className="mb-1.5 block text-caption font-semibold text-forest">Email</span>
-            <span className="flex items-center gap-2 rounded-chip border border-border bg-surface px-3">
-              <Mail size={18} className="shrink-0 text-slate-400" />
+            <span className="auth-input">
+              <Mail size={18} className="shrink-0 text-text-muted" />
               <input
                 type="email"
                 required
@@ -263,8 +257,8 @@ export default function Masuk() {
 
           <label className="block">
             <span className="mb-1.5 block text-caption font-semibold text-forest">Kata sandi</span>
-            <span className="flex items-center gap-2 rounded-chip border border-border bg-surface px-3">
-              <LockKeyhole size={18} className="shrink-0 text-slate-400" />
+            <span className="auth-input">
+              <LockKeyhole size={18} className="shrink-0 text-text-muted" />
               <input
                 ref={sandiRef}
                 type={lihatSandi ? 'text' : 'password'}
@@ -279,13 +273,13 @@ export default function Masuk() {
                 onClick={() => setLihatSandi((prev) => !prev)}
                 aria-label={lihatSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 aria-pressed={lihatSandi}
-                className="tap-44 -mr-1 shrink-0 rounded-chip p-1 text-slate-400 hover:text-forest"
+                className="tap-44 -mr-1 shrink-0 rounded-chip p-1 text-text-muted hover:text-forest"
               >
                 {lihatSandi ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </span>
             {daftarMode && (
-              <span className="mt-1.5 block text-caption text-slate-500">
+              <span className="mt-1.5 block text-caption text-text-muted">
                 Minimal 6 karakter. Boleh huruf, angka, atau simbol.
               </span>
             )}
@@ -312,7 +306,7 @@ export default function Masuk() {
           </button>
         )}
 
-        <p className="mt-5 text-center text-caption text-slate-600">
+        <p className="mt-5 text-center text-caption text-text-muted">
           {daftarMode ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
           <button
             type="button"
@@ -326,7 +320,7 @@ export default function Masuk() {
         {TAMPIL_DEMO && (
           <div className="mt-7 border-t border-border pt-5">
             <p className="text-caption font-semibold text-forest">Akun demo untuk sidang</p>
-            <p className="mt-1 text-caption text-slate-500">Kata sandi semua: estafet123</p>
+            <p className="mt-1 text-caption text-text-muted">Kata sandi semua: estafet123</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {DEMO.map((akun) => (
                 <button
@@ -340,7 +334,7 @@ export default function Masuk() {
                   className={`rounded-chip border px-3 py-1.5 text-caption font-semibold ${
                     email === akun.email
                       ? 'border-lime bg-lime-tint text-forest'
-                      : 'border-border text-slate-600'
+                      : 'border-border text-text-muted'
                   }`}
                 >
                   {akun.nama.split(' ')[0]}
@@ -350,8 +344,10 @@ export default function Masuk() {
           </div>
         )}
 
-        <p className="mt-6 text-center text-caption text-slate-400">
-          Kunci yang dipakai aplikasi hanya publishable key, dibatasi aturan basis data.
+        <p className="mt-4 text-center text-caption text-text-muted">
+          <Link className="inline-flex min-h-11 items-center hover:underline" to="/privasi">Kebijakan Privasi</Link>
+          <span className="mx-2" aria-hidden="true">·</span>
+          <Link className="inline-flex min-h-11 items-center hover:underline" to="/ketentuan">Syarat &amp; Ketentuan</Link>
         </p>
       </div>
     </main>

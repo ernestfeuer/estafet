@@ -22,7 +22,7 @@ export default function Favorites() {
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Kembali"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <ArrowLeft size={20} strokeWidth={2} />
         </button>
@@ -51,7 +51,7 @@ export default function Favorites() {
         </div>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 md:grid-cols-3 lg:gap-y-8 xl:grid-cols-4">
             {tersimpan.map((item) => (
               <ItemCard key={item.id} item={item} />
             ))}

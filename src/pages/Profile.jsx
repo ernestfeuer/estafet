@@ -45,14 +45,14 @@ export default function Profile() {
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,310px)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="contents lg:block lg:space-y-4">
           {/* Kartu profil hijau hutan */}
-          <header className="order-1 rounded-banner bg-forest p-4">
+          <header className="order-1 rounded-banner bg-forest p-4 sm:p-5">
             <div className="flex items-center gap-3">
               <div className="relative shrink-0">
                 <SmartImage
                   src={currentUser.fotoUrl}
                   avatar={currentUser.avatar}
                   alt={currentUser.nama}
-                  className="h-20 w-20 rounded-chip ring-2 ring-lime"
+                  className="h-16 w-16 rounded-chip ring-2 ring-lime"
                   iconSize={28}
                   textClass="text-[20px]"
                 />
@@ -85,18 +85,18 @@ export default function Profile() {
               </div>
             </div>
 
-            <div className="mt-4 flex gap-3">
-              <div className="flex-1 rounded-photo bg-white/10 p-3 text-center">
+            <div className="mt-4 flex divide-x divide-white/20 border-t border-white/20 pt-3">
+              <div className="grid flex-1 grid-cols-[auto_auto] items-center justify-center gap-x-2 text-center">
                 <Package size={18} strokeWidth={2} className="mx-auto text-lime" />
-                <p className="mt-1 text-price text-lime">{currentUser.jumlahTerjual}</p>
-                <p className="text-caption text-on-forest-muted">Terjual</p>
+                <p className="text-price text-white">{currentUser.jumlahTerjual}</p>
+                <p className="col-span-2 text-caption text-on-forest-muted">Terjual</p>
               </div>
-              <div className="flex-1 rounded-photo bg-white/10 p-3 text-center">
+              <div className="grid flex-1 grid-cols-[auto_auto] items-center justify-center gap-x-2 text-center">
                 <Star size={18} strokeWidth={2} className="mx-auto fill-lime text-lime" />
-                <p className="mt-1 text-price text-lime">
+                <p className="text-price text-white">
                   {currentUser.rating ? formatRating(currentUser.rating) : '–'}
                 </p>
-                <p className="text-caption text-on-forest-muted">Rating</p>
+                <p className="col-span-2 text-caption text-on-forest-muted">Rating</p>
               </div>
             </div>
           </header>
@@ -260,7 +260,7 @@ export default function Profile() {
 function MenuRow({ icon, label, onClick, to, meta }) {
   const isi = (
     <>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center text-forest">
         {icon}
       </span>
       <span className="flex-1 text-body font-semibold text-forest">{label}</span>
@@ -270,7 +270,7 @@ function MenuRow({ icon, label, onClick, to, meta }) {
   )
 
   const kelas =
-    'flex w-full items-center gap-2 py-2 text-left transition-colors duration-150 hover:bg-lime-tint'
+    'flex min-h-[52px] w-full items-center gap-2 py-2 text-left transition-colors duration-150 hover:bg-lime-tint'
 
   if (to) {
     return (

@@ -175,7 +175,7 @@ export default function Sell() {
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Kembali"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <ArrowLeft size={20} strokeWidth={2} />
         </button>
@@ -249,7 +249,7 @@ export default function Sell() {
         </section>
 
         <div>
-          <form id="form-jual" onSubmit={onSubmit} className="mt-4 space-y-4 lg:mt-0">
+          <form id="form-jual" onSubmit={onSubmit} className="mt-5 space-y-5 lg:mt-0">
             <Field label="Nama barang" error={errors.nama}>
               <input
                 value={form.nama}
@@ -508,7 +508,7 @@ export default function Sell() {
           </form>
 
           {/* Ponsel: bar melayang. Desktop: tombol selebar kolom isian. */}
-          <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 lg:static lg:left-auto lg:mt-5 lg:w-full lg:max-w-none lg:translate-x-0 lg:px-0">
+          <div className="action-bar fixed bottom-4 left-1/2 z-30 w-full max-w-[720px] -translate-x-1/2 px-4 lg:static lg:left-auto lg:mt-5 lg:w-full lg:max-w-none lg:translate-x-0 lg:px-0">
             <div className="rounded-bar bg-surface p-3 shadow-float lg:border lg:border-border lg:p-4 lg:shadow-none">
               <button type="submit" form="form-jual" className="btn-primary">
                 Pasang Iklan
@@ -529,15 +529,15 @@ function FotoSlot({ slot, src, besar = false, onPick, onClear }) {
           <img
             src={src}
             alt={`Foto ${slot.label}`}
-            className={`w-full rounded-photo object-cover ${
-              besar ? 'aspect-square' : 'aspect-[4/3]'
+            className={`w-full rounded-photo bg-surface object-contain ${
+              besar ? 'h-44 sm:h-56 lg:aspect-square lg:h-auto' : 'h-32 lg:aspect-[4/3] lg:h-auto lg:min-h-32'
             }`}
           />
           <button
             type="button"
             onClick={onClear}
             aria-label={`Hapus foto ${slot.label}`}
-            className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-chip bg-surface shadow-float"
+            className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-chip bg-surface shadow-float"
           >
             <X size={18} strokeWidth={2} className="text-forest" />
           </button>
@@ -549,8 +549,8 @@ function FotoSlot({ slot, src, besar = false, onPick, onClear }) {
         <button
           type="button"
           onClick={onPick}
-          className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-photo border-2 border-dashed border-forest/30 bg-surface px-2 text-center text-text-muted ${
-            besar ? 'aspect-square' : 'aspect-[4/3]'
+          className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-photo border border-dashed border-forest/40 bg-surface transition-colors hover:bg-frame hover:border-forest px-2 text-center text-text-muted ${
+            besar ? 'h-44 sm:h-56 lg:aspect-square lg:h-auto' : 'h-32 lg:aspect-[4/3] lg:h-auto lg:min-h-32'
           }`}
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-chip bg-lime-tint text-forest">

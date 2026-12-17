@@ -85,10 +85,13 @@ async function check(mode) {
       assert.equal(await search.inputValue(),'kipas')
       console.log(width,'katalog, filter, favorit, detail OK')
     }
-    for (const path of ['profil', 'pesanan', 'buku', 'kebaikan', 'jual', 'barang-saya']) {
+    for (const path of [
+      'profil', 'profil/edit', 'profil/lengkapi', 'profil/verifikasi', 'pesanan', 'pesanan?tab=chat',
+      'buku', 'dicari', 'kebaikan', 'favorit', 'masuk', 'privasi', 'ketentuan', 'admin', 'jual', 'barang-saya',
+    ]) {
       await page.goto(base + '/' + path, { waitUntil: 'domcontentloaded' })
-      await page.locator('main').first().waitFor()
-      for (const width of [320, 390, 1024, 1366]) {
+      await page.locator('main h1').first().waitFor()
+      for (const width of [320, 390, 768, 1024, 1366]) {
         await page.setViewportSize({ width, height: 850 })
         await fit()
       }

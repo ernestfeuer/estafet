@@ -18,7 +18,7 @@ export default function Kindness() {
         <Link
           to="/profil"
           aria-label="Kembali"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <ArrowLeft size={20} strokeWidth={2} />
         </Link>
@@ -31,9 +31,6 @@ export default function Kindness() {
       </div>
 
       <section className="relative mt-4 overflow-hidden rounded-banner bg-lime-tint p-5 text-center lg:mt-6 lg:p-8">
-        <span className="absolute -right-8 -top-10 h-24 w-24 rounded-chip bg-lime/40 lg:-right-6 lg:-top-14 lg:h-40 lg:w-40" />
-        <span className="absolute -bottom-12 -left-6 h-20 w-20 rounded-chip bg-lime/30 lg:-bottom-16 lg:h-32 lg:w-32" />
-
         <div className="relative lg:flex lg:items-center lg:gap-8 lg:text-left">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-lime text-forest lg:mx-0 lg:h-16 lg:w-16">
             <HandHeart size={24} strokeWidth={2} />
@@ -52,7 +49,7 @@ export default function Kindness() {
 
       <section className="mt-5">
         <h2 className="text-section text-forest">Contoh mitra penerima (simulasi)</h2>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {donationPartners.map((partner) => (
             <article key={partner.id} className="card flex items-center gap-3 p-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest">
@@ -78,7 +75,7 @@ export default function Kindness() {
             />
           </div>
         ) : (
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {donatedItems.map((item) => (
               <article key={item.id} className="card flex items-center gap-3 p-3">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-thumb bg-lime-tint">

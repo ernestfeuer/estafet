@@ -9,6 +9,15 @@
   body {
     @apply bg-cream font-sans text-body text-forest antialiased;
   }
+  ::selection { @apply bg-lime-tint text-forest; }
+  html { scroll-padding-block: 1.5rem calc(7rem + env(safe-area-inset-bottom)); }
+  html { scrollbar-color: theme('colors.text-muted') theme('colors.cream'); }
+  button:disabled { cursor: not-allowed; }
+  input, textarea, select { @apply caret-forest; }
+  h1, h2, h3 { overflow-wrap: anywhere; }
+  table { font-variant-numeric: tabular-nums; }
+  th, td { overflow-wrap: anywhere; }
+  :focus-visible { outline-offset: 3px; }
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
@@ -19,24 +28,38 @@
 }
 
 @layer components {
+  .btn-primary, .btn-secondary, .btn-dark, .btn-text {
+    @apply rounded-control transition-colors duration-150;
+  }
+  .btn-secondary:disabled, .btn-dark:disabled, .btn-text:disabled { @apply opacity-50; }
+  .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-dark:active:not(:disabled) {
+    transform: translateY(1px);
+  }
   /* Tombol utama: lime + teks forest (lime tidak pernah jadi warna teks) */
   .btn-primary {
-    @apply flex h-[52px] min-h-[52px] w-full items-center justify-center gap-2 rounded-chip bg-lime px-5 text-body font-bold text-forest transition-colors duration-150 hover:bg-lime-hover disabled:bg-border disabled:text-text-muted;
+    @apply flex h-[52px] min-h-[52px] w-full items-center justify-center gap-2 bg-lime px-4 text-body font-bold text-forest transition-colors duration-150 hover:bg-lime-hover disabled:bg-border disabled:text-text-muted;
   }
   .btn-secondary {
-    @apply flex h-[52px] min-h-[52px] items-center justify-center gap-2 rounded-chip border-[1.5px] border-forest bg-surface px-5 text-body font-bold text-forest transition-colors duration-150 hover:bg-lime-tint;
+    @apply flex h-[52px] min-h-[52px] items-center justify-center gap-2 border border-forest/40 bg-surface px-4 text-body font-bold text-forest transition-colors duration-150 hover:bg-lime-tint;
   }
   .btn-dark {
-    @apply flex h-11 items-center justify-center gap-1.5 rounded-chip bg-forest px-4 text-caption font-bold text-white transition-colors duration-150 hover:bg-forest-soft;
+    @apply flex h-11 items-center justify-center gap-1.5 bg-forest px-4 text-caption font-bold text-white transition-colors duration-150 hover:bg-forest-soft;
   }
   .btn-text {
-    @apply flex min-h-[44px] items-center justify-center gap-1 rounded-chip px-3 text-body font-bold text-forest;
+    @apply flex min-h-[44px] items-center justify-center gap-1 px-3 text-body font-bold text-forest;
   }
   .field {
-    @apply h-[52px] w-full rounded-chip border border-border bg-surface px-4 text-body text-forest placeholder:text-text-muted focus:border-2 focus:border-forest;
+    @apply h-12 w-full rounded-control border border-forest/20 bg-surface px-4 text-body text-forest placeholder:text-text-muted transition-colors focus:border-forest focus:outline-none focus:ring-2 focus:ring-lime/50 focus:ring-offset-0 disabled:bg-frame disabled:text-text-muted;
   }
+  textarea.field { @apply min-h-28 resize-y py-3; }
+  .field[aria-invalid="true"] { @apply border-danger focus:ring-danger/20; }
+  .auth-input {
+    @apply flex items-center gap-2 rounded-control border border-forest/20 bg-surface px-3 focus-within:border-forest focus-within:ring-2 focus-within:ring-lime/50;
+  }
+  .auth-input input:focus-visible, [role="search"] input:focus-visible { @apply outline-none ring-0 ring-offset-0; }
+  .auth-input input { @apply min-w-0 flex-1; }
   .label {
-    @apply mb-1 block text-body font-semibold text-forest;
+    @apply mb-1.5 block text-body font-semibold text-forest;
   }
   /* Kartu memakai garis, bukan bayangan */
   .card {
@@ -46,10 +69,10 @@
     @apply relative flex h-10 min-h-[40px] items-center gap-1.5 rounded-chip px-4 text-body font-medium transition-colors duration-150;
   }
   .chip-active {
-    @apply bg-lime text-forest;
+    @apply bg-forest font-semibold text-white;
   }
   .chip-idle {
-    @apply border border-border bg-surface text-forest;
+    @apply border border-border bg-surface text-forest hover:border-forest/30 hover:bg-frame;
   }
   .icon-circle {
     @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-lime-tint text-forest;
@@ -109,8 +132,19 @@
   animation: fadeDown 180ms ease-out;
 }
 
+@media (max-width: 1023px) {
+  input:not([type=checkbox]):not([type=radio]), textarea.field, select.field { font-size: 16px; }
+  .action-bar { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1024px) {
+  html { scroll-padding-block: 2rem; }
+}
+@media (hover: hover) {
+  .btn-secondary:enabled:hover, a.btn-secondary:hover { border-color: theme('colors.forest'); }
+}
 /* Hormati preferensi pengguna yang mematikan animasi (pengaturan OS). */
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; }
   .animate-slide-up,
   .animate-fade-down {
     animation: none;

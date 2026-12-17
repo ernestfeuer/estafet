@@ -106,7 +106,7 @@ export default function MyItems() {
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Kembali"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-chip bg-surface text-forest shadow-float transition-colors duration-150 hover:bg-lime-tint"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-forest transition-colors duration-150 hover:bg-lime-tint"
         >
           <ArrowLeft size={20} strokeWidth={2} />
         </button>
@@ -138,13 +138,13 @@ export default function MyItems() {
           />
         </div>
       ) : (
-        <div className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-4">
+        <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
           {milikku.map((item) => {
             const terkunci = adaTransaksiAktif(item.id)
             return (
-              <article key={item.id} className="card p-3">
+              <article key={item.id} className="card p-4">
                 <div className="flex gap-3">
-                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-thumb bg-lime-tint">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-thumb bg-cream">
                     <ProductImage item={item} className="h-full w-full" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -169,20 +169,20 @@ export default function MyItems() {
                   </p>
                 )}
 
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap gap-1.5">
                   <Link
                     to={`/barang/${item.id}`}
-                    className="chip chip-idle flex-1 justify-center"
+                    className="chip chip-idle min-h-11 flex-1 justify-center rounded-control px-1.5 text-caption"
                   >
-                    <Eye size={15} strokeWidth={2} />
+                    <Eye className="hidden min-[380px]:block" size={15} strokeWidth={2} />
                     Lihat
                   </Link>
                   <button
                     type="button"
                     onClick={() => bukaEdit(item)}
-                    className="chip chip-idle flex-1 justify-center"
+                    className="chip chip-idle min-h-11 flex-1 justify-center rounded-control px-1.5 text-caption"
                   >
-                    <Pencil size={15} strokeWidth={2} />
+                    <Pencil className="hidden min-[380px]:block" size={15} strokeWidth={2} />
                     Edit
                   </button>
                   {item.status === 'tersedia' && !terkunci && (
@@ -190,9 +190,9 @@ export default function MyItems() {
                       type="button"
                       disabled={menyimpan}
                       onClick={() => tandai(item, 'terjual')}
-                      className="chip chip-idle flex-1 justify-center"
+                      className="chip chip-idle min-h-11 flex-1 justify-center rounded-control px-1.5 text-caption"
                     >
-                      <Check size={15} strokeWidth={2} />
+                      <Check className="hidden min-[380px]:block" size={15} strokeWidth={2} />
                       Terjual
                     </button>
                   )}
@@ -201,14 +201,14 @@ export default function MyItems() {
                     disabled={terkunci || menyimpan}
                     onClick={() => setHapusTarget(item)}
                     aria-label={`Hapus ${item.nama}`}
-                    className="chip chip-idle justify-center px-3"
+                    className="chip chip-idle min-h-11 w-11 justify-center rounded-control px-0 disabled:opacity-50"
                   >
                     <Trash2 size={15} strokeWidth={2} className="text-danger" />
                   </button>
                 </div>
                 {item.status === 'tersedia' && !terkunci && (
                   <button type="button" disabled={menyimpan} onClick={() => setDonasi(item)}
-                    className="mt-2 min-h-11 w-full rounded-chip bg-lime-tint text-body font-semibold text-forest hover:bg-lime">
+                    className="mt-2 min-h-11 w-full rounded-control bg-lime-tint text-body font-semibold text-forest hover:bg-lime">
                     {item.donasiOtomatis ? 'Minat donasi · ' : ''}Catat donasi
                   </button>
                 )}

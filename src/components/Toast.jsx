@@ -11,11 +11,11 @@ export default function ToastHost() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="animate-fade-down flex max-w-[420px] items-center gap-2 rounded-chip bg-forest px-4 py-3 text-body font-semibold text-white shadow-float"
+          className="animate-fade-down flex max-w-[420px] items-center gap-2 rounded-control bg-forest px-4 py-3 text-body font-semibold text-white shadow-float"
           role="status"
         >
-          <Info size={20} strokeWidth={2} />
-          <span>{toast.message}</span>
+          <Info className="shrink-0" size={20} strokeWidth={2} />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{toast.message}</span>
         </div>
       ))}
     </div>

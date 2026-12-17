@@ -102,7 +102,7 @@ export default function EditProfil() {
   }
 
   return (
-    <Page width="medium">
+    <Page width="account">
       <button
         type="button"
         onClick={() => navigate('/profil')}
