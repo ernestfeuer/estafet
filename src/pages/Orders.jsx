@@ -245,7 +245,7 @@ export default function Orders() {
                       {item ? item.nama : 'Barang'}
                     </p>
                     <p className="mt-0.5 truncate text-caption text-text-muted">
-                      {terakhir?.senderId === currentUser.id && 'Kamu · '}{terakhir ? terakhir.teks : 'Belum ada pesan'}
+                      {terakhir?.senderId === currentUser.id && 'Kamu · '}{terakhir?.teks || 'Belum ada pesan'}
                     </p>
                   </div>
                 </button>

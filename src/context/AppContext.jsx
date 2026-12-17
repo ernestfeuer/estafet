@@ -13,6 +13,7 @@ import {
 } from '../data/dummy.js'
 import { repo, namaSumber } from '../lib/repo/index.js'
 import { supabase } from '../lib/supabaseClient.js'
+import LoadingEstafet from '../components/LoadingEstafet.jsx'
 
 const AppContext = createContext(null)
 
@@ -27,7 +28,43 @@ const jamSekarang = () =>
 
 const demo = namaSumber === 'memori'
 
+// Setiap akun memiliki state dan langganan sendiri. Hasil async yang terlambat
+// tetap terikat ke provider lama dan tidak bisa menimpa sesi berikutnya.
 export function AppProvider({ children }) {
+  const [session, setSession] = useState(demo ? { user: null } : null)
+
+  useEffect(() => {
+    if (demo) return
+    let active = true
+    let changed = false
+    const { data } = supabase.auth.onAuthStateChange((event, value) => {
+      if (!active || event === 'INITIAL_SESSION') return
+      changed = true
+      setSession({ user: value?.user || null })
+    })
+    repo.sesi().then(
+      (user) => {
+        if (active && !changed) setSession({ user })
+      },
+      () => {
+        if (active && !changed) setSession({ user: null, failed: true })
+      }
+    )
+    return () => {
+      active = false
+      data.subscription.unsubscribe()
+    }
+  }, [])
+
+  if (!session) return <LoadingEstafet />
+  return (
+    <AccountData key={session.user?.id || 'guest'} authUser={session.user} sessionFailed={session.failed}>
+      {children}
+    </AccountData>
+  )
+}
+
+function AccountData({ children, authUser, sessionFailed }) {
   const [users, setUsers] = useState(demo ? dummyUsers : [])
   const [items, setItems] = useState(demo ? [...dummyItems, ...dummyBooks] : [])
   const [requests, setRequests] = useState(demo ? dummyRequests : [])
@@ -39,7 +76,7 @@ export function AppProvider({ children }) {
   const [favorites, setFavorites] = useState(demo ? ['i5'] : [])
   const [toasts, setToasts] = useState([])
   const [nowTick, setNowTick] = useState(() => Date.now())
-  const [authUser, setAuthUser] = useState(null)
+  const loadVersion = useRef(0)
   const [gagalAwal, setGagalAwal] = useState(false)
   const [memuat, setMuat] = useState(namaSumber === 'supabase')
 
@@ -111,8 +148,10 @@ export function AppProvider({ children }) {
   // Ambil seluruh data dari adapter. Di mode memori adapter mengembalikan
   // null, jadi data contoh apa adanya yang dipakai.
   const muatData = useCallback(async () => {
+    const version = ++loadVersion.current
     try {
-      const data = await repo.muatSemua()
+      const data = await repo.muatSemua(authUser?.id ?? null)
+      if (version !== loadVersion.current) return false
       if (!data) return true
       setUsers(data.users)
       setItems(data.items)
@@ -129,41 +168,24 @@ export function AppProvider({ children }) {
       showToast('Data belum bisa dimuat. Periksa koneksi dan coba lagi.')
       return false
     }
-  }, [showToast])
+  }, [authUser?.id, showToast])
 
   useEffect(() => {
-    let aktif = true
-    ;(async () => {
-      try {
-        const sesi = await repo.sesi()
-        if (!aktif) return
-        setAuthUser(sesi)
-        // Tanpa sesi pun data publik tetap dimuat. Adapter yang memilih
-        // tabel mana yang bisa dibaca sesuai status login.
-        const berhasil = await muatData()
-        if (aktif) setGagalAwal(!berhasil)
-      } catch {
-        if (aktif) setGagalAwal(true)
-      } finally {
-        if (aktif) setMuat(false)
+    if (demo) return
+    let active = true
+    // Tunggu sampai callback Auth selesai sebelum mengakses SDK lagi.
+    const timer = setTimeout(async () => {
+      const ok = !sessionFailed && await muatData()
+      if (active) {
+        setGagalAwal(!ok)
+        setMuat(false)
       }
-    })()
+    }, 0)
     return () => {
-      aktif = false
+      active = false
+      clearTimeout(timer)
     }
-  }, [muatData])
-
-  // Muat ulang setelah status login berubah (masuk/keluar lewat Supabase).
-  useEffect(() => {
-    if (namaSumber !== 'supabase' || !supabase) return
-    const { data } = supabase.auth.onAuthStateChange((peristiwa, session) => {
-      // Pemuatan pertama sudah dilakukan setelah repo.sesi().
-      if (peristiwa === 'INITIAL_SESSION') return
-      setAuthUser(session?.user || null)
-      muatData()
-    })
-    return () => data.subscription.unsubscribe()
-  }, [muatData])
+  }, [muatData, sessionFailed])
 
   // REST dan Realtime bisa mengirim pesan yang sama dalam urutan berbeda.
   const threadIds = useRef(new Set())
@@ -172,7 +194,7 @@ export function AppProvider({ children }) {
   }, [threads])
 
   useEffect(() => {
-    if (demo || !authUser) return
+    if (demo || !authUser?.id) return
     let aktif = true
     const berhenti = repo.langgananPesan(async (pesan) => {
       setMessages((prev) => prev.some((m) => m.id === pesan.id) ? prev : [...prev, pesan])
@@ -188,16 +210,38 @@ export function AppProvider({ children }) {
       aktif = false
       berhenti()
     }
-  }, [authUser])
+  }, [authUser?.id])
 
   // Notifikasi transaksi/verifikasi masuk tanpa refresh, seperti chat.
   useEffect(() => {
-    if (namaSumber !== 'supabase') return
-    const berhenti = repo.langgananNotifikasi((notif) => {
+    if (demo || !authUser?.id) return
+    let timer
+    let request
+    const berhenti = repo.langgananNotifikasi(authUser.id, (notif) => {
       setNotifikasi((prev) => [notif, ...prev.filter((n) => n.id !== notif.id)].slice(0, 40))
+      if (notif.jenis !== 'transaksi' || notif.dibaca) return
+      clearTimeout(timer)
+      request?.abort()
+      request = new AbortController()
+      const { signal } = request
+      timer = setTimeout(async () => {
+        try {
+          const { pesanan, status } = await repo.ringkasanPesanan(signal)
+          if (signal.aborted) return
+          setTransactions(pesanan)
+          setItems((prev) => prev.map((item) => status.get(item.id)
+            ? { ...item, status: status.get(item.id) } : item))
+        } catch {
+          if (!signal.aborted) showToast('Pesanan berubah. Muat ulang untuk melihat status terbaru.')
+        }
+      }, 250)
     })
-    return berhenti
-  }, [namaSumber])
+    return () => {
+      berhenti()
+      clearTimeout(timer)
+      request?.abort()
+    }
+  }, [authUser?.id, showToast])
 
   // Pemeriksaan penahanan 24 jam. Dijalankan tiap menit supaya barang
   // otomatis kembali "tersedia" kalau transaksi tidak dilanjutkan.
@@ -249,11 +293,9 @@ export function AppProvider({ children }) {
         showToast(hasil.pesan)
         return false
       }
-      setAuthUser(hasil.data)
-      await muatData()
       return true
     },
-    [muatData, showToast]
+    [showToast]
   )
 
   const daftar = useCallback(
@@ -275,11 +317,9 @@ export function AppProvider({ children }) {
         showToast('Akun dibuat. Konfirmasi email dulu (cek folder spam) sebelum masuk.')
         return 'konfirmasi'
       }
-      setAuthUser(hasil.data.user)
-      await muatData()
       return true
     },
-    [muatData, showToast]
+    [showToast]
   )
 
   const masukGoogle = useCallback(async () => {
@@ -294,10 +334,15 @@ export function AppProvider({ children }) {
   }, [showToast])
 
   const keluar = useCallback(async () => {
-    await repo.keluar()
-    setAuthUser(null)
-    setFavorites([])
-  }, [])
+    try {
+      await repo.keluar()
+      if (demo) setFavorites([])
+      return true
+    } catch {
+      showToast('Belum berhasil keluar. Periksa koneksi dan coba lagi.')
+      return false
+    }
+  }, [showToast])
 
   const kirimUlangKonfirmasi = useCallback(
     async (email) => {
@@ -347,12 +392,8 @@ export function AppProvider({ children }) {
 
   const adminKomisi = useCallback(async () => {
     const hasil = await repo.adminKomisi()
-    if (!hasil.ok) {
-      showToast(hasil.pesan)
-      return null
-    }
-    return hasil.data
-  }, [showToast])
+    return hasil.ok ? hasil.data : null
+  }, [])
 
   const infoVerifikasi = useCallback(async () => {
     const hasil = await repo.infoVerifikasi()
@@ -416,24 +457,13 @@ export function AppProvider({ children }) {
 
   const daftarVerifikasi = useCallback(async () => {
     const hasil = await repo.daftarVerifikasi()
-    if (!hasil.ok) {
-      showToast(hasil.pesan)
-      return []
-    }
-    return hasil.data
-  }, [showToast])
+    return hasil.ok ? hasil.data : null
+  }, [])
 
-  const lihatKtm = useCallback(
-    async (path) => {
-      const hasil = await repo.lihatKtm({ path })
-      if (!hasil.ok) {
-        showToast(hasil.pesan)
-        return null
-      }
-      return hasil.data
-    },
-    [showToast]
-  )
+  const lihatKtm = useCallback(async (path, signal) => {
+    const hasil = await repo.lihatKtm({ path, signal })
+    return hasil.ok ? hasil.data : null
+  }, [])
 
   const tinjauVerifikasi = useCallback(
     async ({ userId, setuju, catatan }) => {
@@ -463,12 +493,8 @@ export function AppProvider({ children }) {
 
   const daftarLaporan = useCallback(async () => {
     const hasil = await repo.daftarLaporan()
-    if (!hasil.ok) {
-      showToast(hasil.pesan)
-      return []
-    }
-    return hasil.data
-  }, [showToast])
+    return hasil.ok ? hasil.data : null
+  }, [])
 
   const tinjauLaporan = useCallback(
     async ({ id, status, catatan }) => {
@@ -500,12 +526,8 @@ export function AppProvider({ children }) {
 
   const daftarBarangReview = useCallback(async () => {
     const hasil = await repo.daftarBarangReview()
-    if (!hasil.ok) {
-      showToast(hasil.pesan)
-      return []
-    }
-    return hasil.data
-  }, [showToast])
+    return hasil.ok ? hasil.data : null
+  }, [])
 
   const putuskanBarang = useCallback(
     async ({ id, setuju, catatan }) => {
@@ -548,21 +570,13 @@ export function AppProvider({ children }) {
 
   const daftarPenggunaAdmin = useCallback(async () => {
     const hasil = await repo.daftarPenggunaAdmin()
-    if (!hasil.ok) {
-      showToast(hasil.pesan)
-      return []
-    }
-    return hasil.data
-  }, [showToast])
+    return hasil.ok ? hasil.data : null
+  }, [])
 
   const daftarAdminLog = useCallback(async () => {
     const hasil = await repo.daftarAdminLog()
-    if (!hasil.ok) {
-      showToast(hasil.pesan)
-      return []
-    }
-    return hasil.data
-  }, [showToast])
+    return hasil.ok ? hasil.data : null
+  }, [])
 
   const tandaiNotifikasiDibaca = useCallback(
     async (id) => {

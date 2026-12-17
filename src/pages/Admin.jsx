@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -16,11 +16,13 @@ import {
   Wallet,
   X,
 } from 'lucide-react'
+import KtmPreview from '../components/KtmPreview.jsx'
 import Page from '../components/Page.jsx'
 import { formatPrice } from '../utils/format.js'
 import { unduhCsv } from '../utils/csv.js'
 import { useApp } from '../context/AppContext.jsx'
 
+const PER_HALAMAN = 12
 const TAB = [
   { id: 'komisi', label: 'Komisi' },
   { id: 'verifikasi', label: 'Verifikasi KTM' },
@@ -33,22 +35,24 @@ const TAB = [
 
 function Metric({ icon, label, nilai, tone = 'forest' }) {
   return (
-    <div className="card p-4">
+    <div className="card grid grid-cols-[auto_1fr] items-center gap-x-2 p-3 lg:p-4">
       <span className={`text-forest ${tone === 'warning' ? 'text-warning' : ''}`}>
         {icon}
       </span>
-      <p className="mt-2 text-price text-forest">{nilai}</p>
-      <p className="text-caption text-text-muted">{label}</p>
+      <p className="text-price text-forest">{nilai}</p>
+      <p className="col-span-2 mt-1 text-caption text-text-muted">{label}</p>
     </div>
   )
 }
 
-function TombolTab({ id, label, aktif, jumlah, onClick }) {
+function TombolTab({ label, aktif, jumlah, onClick, disabled }) {
   return (
     <button
       type="button"
+      aria-pressed={aktif}
+      disabled={disabled}
       onClick={onClick}
-      className={`tap-44 rounded-chip px-4 text-caption font-semibold ${
+      className={`inline-flex min-h-11 items-center rounded-chip px-4 text-caption font-semibold ${
         aktif ? 'bg-forest text-white' : 'bg-lime-tint text-forest'
       }`}
     >
@@ -74,7 +78,6 @@ export default function Admin() {
     transactions,
     adminKomisi,
     daftarVerifikasi,
-    lihatKtm,
     tinjauVerifikasi,
     daftarLaporan,
     tinjauLaporan,
@@ -91,106 +94,100 @@ export default function Admin() {
   } = useApp()
   const navigate = useNavigate()
 
-  const [data, setData] = useState(null)
-  const [memuat, setMuat] = useState(true)
   const [tab, setTab] = useState('komisi')
   const [cari, setCari] = useState('')
   const [statusKomisi, setStatusKomisi] = useState('semua')
   const [sibuk, setSibuk] = useState(null)
-
-  const [pengajuan, setPengajuan] = useState([])
-  const [gambar, setGambar] = useState({})
-  const [alasan, setAlasan] = useState({})
-
-  const [laporan, setLaporan] = useState([])
   const [catatanLaporan, setCatatanLaporan] = useState({})
-
-  const [barangReview, setBarangReview] = useState([])
   const [catatanBarang, setCatatanBarang] = useState({})
-
-  const [pengguna, setPengguna] = useState([])
-  const [log, setLog] = useState([])
-
-  const boleh = currentUser?.peran === 'admin'
-
-  const muatKomisi = async () => {
-    setData(await adminKomisi())
-  }
-
-  const muatPengajuan = async () => {
-    const daftar = await daftarVerifikasi()
-    setPengajuan(daftar)
-    const url = {}
-    await Promise.all(
-      daftar
-        .filter((row) => row.status === 'menunggu' && row.ktmPath)
-        .map(async (row) => {
-          url[row.id] = await lihatKtm(row.ktmPath)
-        })
-    )
-    setGambar(url)
-  }
-
-  const muatLaporan = async () => setLaporan(await daftarLaporan())
-  const muatBarang = async () => setBarangReview(await daftarBarangReview())
-  const muatPengguna = async () => setPengguna(await daftarPenggunaAdmin())
-  const muatLog = async () => setLog(await daftarAdminLog())
+  const [preview, setPreview] = useState(null)
+  const tutup = useCallback(() => setPreview(null), [])
+  const [hasilTab, setHasilTab] = useState(null)
+  const [ulang, setUlang] = useState(0)
+  const [halaman, setHalaman] = useState(1)
+  const [jumlah, setJumlah] = useState({})
+  const awal = useRef(null)
+  const boleh = currentUser?.peran === 'admin' && currentUser.aktif !== false
+  const muat = {
+    komisi: adminKomisi,
+    verifikasi: daftarVerifikasi,
+    laporan: daftarLaporan,
+    barang: daftarBarangReview,
+    pengguna: daftarPenggunaAdmin,
+    audit: daftarAdminLog,
+  }[tab]
 
   useEffect(() => {
+    if (!boleh || !muat) return
     let aktif = true
-    if (!boleh) {
-      setMuat(false)
-      return
-    }
-    ;(async () => {
-      await muatKomisi()
-      if (aktif) setMuat(false)
-    })()
+    const timer = setTimeout(async () => {
+      const data = await muat()
+      if (!aktif) return
+      setHasilTab({ tab, data })
+      if (['verifikasi', 'laporan'].includes(tab)) {
+        const status = tab === 'verifikasi' ? 'menunggu' : 'baru'
+        setJumlah((prev) => ({ ...prev, [tab]: data?.filter((row) => row.status === status).length }))
+      }
+    }, 0)
     return () => {
       aktif = false
+      clearTimeout(timer)
     }
-  }, [boleh])
+  }, [boleh, muat, tab, ulang])
 
-  useEffect(() => {
-    if (!boleh) return
-    if (tab === 'verifikasi') muatPengajuan()
-    if (tab === 'laporan') muatLaporan()
-    if (tab === 'barang') muatBarang()
-    if (tab === 'pengguna') muatPengguna()
-    if (tab === 'audit') muatLog()
-  }, [boleh, tab])
-
-  const cocok = (row) =>
-    !cari || JSON.stringify(row).toLowerCase().includes(cari.toLowerCase())
-
-  const baris = (data?.baris || []).filter(
-    (row) => (statusKomisi === 'semua' || row.status === statusKomisi) && cocok(row)
-  )
-  const laporanBaru = laporan.filter((row) => row.status === 'baru').length
-  const klaimMenunggu = pengajuan.filter((row) => row.status === 'menunggu').length
+  const pilihTab = (id) => {
+    if (tab === id) return
+    setTab(id)
+    setHasilTab(null)
+    setCari('')
+    setHalaman(1)
+  }
+  const segarkan = () => {
+    setHasilTab(null)
+    setUlang((n) => n + 1)
+  }
+  const data = hasilTab?.tab === tab ? hasilTab.data : null
+  const memuat = muat && hasilTab?.tab !== tab
+  const gagal = muat && !memuat && data == null
+  const hasilCari = useMemo(() => {
+    const sumber = tab === 'notifikasi' ? notifikasi : tab === 'komisi' ? data?.baris : data
+    const kata = cari.trim().toLowerCase()
+    return (sumber || []).filter((row) => {
+      if (tab === 'komisi' && statusKomisi !== 'semua' && row.status !== statusKomisi) return false
+      return !kata || Object.entries(row).some(([key, nilai]) =>
+        !['ktmPath', 'nimTerakhir'].includes(key) && JSON.stringify(nilai)?.toLowerCase().includes(kata)
+      )
+    })
+  }, [tab, notifikasi, data, cari, statusKomisi])
+  const total = Math.max(1, Math.ceil(hasilCari.length / PER_HALAMAN))
+  const posisi = Math.min(halaman, total)
+  const baris = hasilCari.slice((posisi - 1) * PER_HALAMAN, posisi * PER_HALAMAN)
+  const pindah = (n) => {
+    setHalaman(n)
+    awal.current?.focus()
+    awal.current?.scrollIntoView({ block: 'center' })
+  }
+  const laporanBaru = jumlah.laporan
+  const klaimMenunggu = jumlah.verifikasi
   const notifikasiBelum = notifikasi.filter((n) => !n.dibaca).length
 
   const jalankan = async (id, aksi) => {
+    if (sibuk) return
     setSibuk(id)
-    await aksi()
-    setSibuk(null)
+    try {
+      await aksi()
+    } finally {
+      setSibuk(null)
+    }
   }
 
-  const putuskanVerifikasi = (row, setuju) =>
+  const putuskanVerifikasi = (row, setuju, catatan) =>
     jalankan(row.id, async () => {
-      if (!setuju && !(alasan[row.id] || '').trim()) {
-        showToast('Isi alasan penolakan dulu supaya pengguna bisa memperbaikinya.')
-        setSibuk(null)
-        return
-      }
-      const hasil = await tinjauVerifikasi({
-        userId: row.id,
-        setuju,
-        catatan: setuju ? null : alasan[row.id],
-      })
+      const hasil = await tinjauVerifikasi({ userId: row.id, setuju, catatan })
       if (hasil) {
-        setAlasan((prev) => ({ ...prev, [row.id]: '' }))
-        await muatPengajuan()
+        tutup()
+        segarkan()
+        showToast(setuju ? 'Pengajuan disetujui.' : 'Pengajuan ditolak.')
       }
     })
 
@@ -198,7 +195,6 @@ export default function Admin() {
     jalankan(row.id, async () => {
       if (status === 'ditolak' && !(catatanLaporan[row.id] || '').trim()) {
         showToast('Isi alasan penolakan supaya pelapor tahu penyebabnya.')
-        setSibuk(null)
         return
       }
       const hasil = await tinjauLaporan({
@@ -208,14 +204,14 @@ export default function Admin() {
       })
       if (hasil) {
         setCatatanLaporan((prev) => ({ ...prev, [row.id]: '' }))
-        await muatLaporan()
+        segarkan()
       }
     })
 
   const bukaKasus = (row) =>
     jalankan(row.id, async () => {
       const hasil = await bukaKasusLaporan(row.id, catatanLaporan[row.id] || null)
-      if (hasil) await muatLaporan()
+      if (hasil) segarkan()
     })
 
   const putuskanBarangRow = (row, setuju) =>
@@ -227,7 +223,7 @@ export default function Admin() {
       })
       if (hasil) {
         setCatatanBarang((prev) => ({ ...prev, [row.id]: '' }))
-        await muatBarang()
+        segarkan()
       }
     })
 
@@ -236,7 +232,7 @@ export default function Admin() {
     if (row.aktif && !window.confirm(`Nonaktifkan akun ${row.nama}?`)) return
     return jalankan(row.id, async () => {
       const hasil = await ubahAktifPengguna(row.id, !row.aktif)
-      if (hasil) await muatPengguna()
+      if (hasil) segarkan()
     })
   }
 
@@ -245,7 +241,7 @@ export default function Admin() {
       <Page width="medium">
         <div className="card p-5 text-center">
           <ShieldCheck size={28} strokeWidth={2} className="mx-auto text-forest" />
-          <h1 className="mt-2 text-title text-forest">Halaman admin</h1>
+          <h1 className="mt-2 text-title text-forest">Panel admin</h1>
           <p className="mt-1 text-body text-text-muted">
             Halaman ini hanya bisa dibuka oleh pengelola Estafet.
           </p>
@@ -258,22 +254,22 @@ export default function Admin() {
   }
 
   return (
-    <Page width="medium">
+    <Page width="medium" className="break-words">
       <button
         type="button"
-        onClick={() => window.history.back()}
+        onClick={() => navigate('/profil')}
         className="tap-44 mb-3 inline-flex items-center gap-2 text-body font-semibold text-forest"
       >
         <ArrowLeft size={18} strokeWidth={2} />
         Kembali
       </button>
 
-      <h1 className="text-title text-forest">Halaman admin</h1>
-      <p className="mt-1 text-body text-text-muted">
+      <h1 className="text-title text-forest">Panel admin</h1>
+      <p className="mt-1 hidden text-body text-text-muted lg:block">
         Kelola komisi, verifikasi, laporan, dan kualitas komunitas Estafet.
       </p>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric
           icon={<PackageCheck size={20} strokeWidth={2} />}
           label="Barang aktif"
@@ -281,7 +277,7 @@ export default function Admin() {
         />
         <Metric
           icon={<ReceiptText size={20} strokeWidth={2} />}
-          label="Transaksi berjalan"
+          label="Transaksi saya yang aktif"
           nilai={
             transactions.filter(
               (t) => !['Selesai', 'Dibatalkan'].includes(t.status)
@@ -291,22 +287,27 @@ export default function Admin() {
         <Metric
           icon={<Flag size={20} strokeWidth={2} />}
           label="Laporan baru"
-          nilai={laporanBaru}
+          nilai={laporanBaru ?? '—'}
           tone="warning"
         />
         <Metric
           icon={<ShieldCheck size={20} strokeWidth={2} />}
-          label="Klaim menunggu"
-          nilai={klaimMenunggu}
+          label="KTM menunggu"
+          nilai={klaimMenunggu ?? '—'}
           tone="warning"
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <p className="mt-2 text-caption text-text-muted">Jumlah laporan dan KTM diperbarui saat bagiannya dibuka.</p>
+      <select aria-label="Bagian panel admin" className="field mt-4 font-semibold lg:hidden"
+        disabled={Boolean(sibuk)} value={tab} onChange={(event) => pilihTab(event.target.value)}>
+        {TAB.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select>
+      <div className="mt-4 hidden flex-wrap gap-2 lg:flex">
         {TAB.map((item) => (
           <TombolTab
             key={item.id}
-            id={item.id}
+            disabled={Boolean(sibuk)}
             label={item.label}
             aktif={tab === item.id}
             jumlah={
@@ -318,7 +319,7 @@ export default function Admin() {
                     ? notifikasiBelum
                     : 0
             }
-            onClick={() => setTab(item.id)}
+            onClick={() => pilihTab(item.id)}
           />
         ))}
       </div>
@@ -332,25 +333,18 @@ export default function Admin() {
           />
           <input
             className="field w-full pl-9"
-            placeholder="Cari di tab ini…"
+            placeholder="Cari di bagian ini…"
             value={cari}
-            onChange={(e) => setCari(e.target.value)}
+            onChange={(e) => { setCari(e.target.value); setHalaman(1) }}
             aria-label="Cari data admin"
           />
         </div>
         {['komisi', 'laporan', 'pengguna', 'audit'].includes(tab) && (
           <button
             type="button"
-            onClick={() => {
-              const sumber = {
-                komisi: baris,
-                laporan: laporan.filter(cocok),
-                pengguna: pengguna.filter(cocok),
-                audit: log.filter(cocok),
-              }[tab]
-              unduhCsv(sumber, `estafet-${tab}.csv`)
-            }}
-            className="tap-44 inline-flex items-center gap-2 rounded-chip bg-lime-tint px-4 text-caption font-semibold text-forest"
+            disabled={!hasilCari.length}
+            onClick={() => unduhCsv(hasilCari, 'estafet-' + tab + '.csv')}
+            className="min-h-11 inline-flex items-center gap-2 rounded-chip bg-lime-tint px-4 text-caption font-semibold text-forest"
           >
             <Download size={16} strokeWidth={2} />
             Ekspor CSV
@@ -358,171 +352,140 @@ export default function Admin() {
         )}
       </div>
 
-      {tab === 'komisi' && (
+      <div ref={awal} tabIndex={-1} className="mt-3 flex items-center justify-between text-caption text-text-muted">
+        <span role="status">
+          {memuat ? 'Memuat data…' : gagal ? 'Data gagal dimuat.' : hasilCari.length + ' hasil'}
+        </span>
+        {muat && !memuat && (
+          <button type="button" className="min-h-11 font-semibold text-forest underline"
+            disabled={Boolean(sibuk)} onClick={segarkan}>
+            {gagal ? 'Coba lagi' : 'Perbarui'}
+          </button>
+        )}
+      </div>
+      {!memuat && !gagal && tab === 'komisi' && (
         <section className="mt-4">
           <div className="rounded-photo bg-warning-bg px-3 py-2 text-caption font-semibold text-warning">
             Simulasi — komisi ini tidak benar-benar diterima dan tidak masuk rekening.
           </div>
 
-          {memuat ? (
-            <p className="mt-4 text-body text-text-muted">Memuat catatan komisi…</p>
-          ) : (
-            <>
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <Metric icon={<Wallet size={20} strokeWidth={2} />} label="Total tercatat" nilai={formatPrice(data?.total || 0)} />
-                <Metric icon={<Check size={20} strokeWidth={2} />} label="Sudah ditandai cair" nilai={formatPrice(data?.totalCair || 0)} />
-                <Metric icon={<ReceiptText size={20} strokeWidth={2} />} label="Transaksi berkomisi" nilai={data?.jumlah || 0} />
-              </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <Metric icon={<Wallet size={20} strokeWidth={2} />} label="Total tercatat" nilai={formatPrice(data?.total || 0)} />
+            <Metric icon={<Check size={20} strokeWidth={2} />} label="Sudah ditandai cair" nilai={formatPrice(data?.totalCair || 0)} />
+            <Metric icon={<ReceiptText size={20} strokeWidth={2} />} label="Transaksi berkomisi" nilai={data?.jumlah || 0} />
+          </div>
 
-              <div className="mt-4 flex gap-2">
-                {['semua', 'tercatat', 'dicairkan'].map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setStatusKomisi(status)}
-                    className={`tap-44 rounded-chip px-3 text-caption font-semibold ${
-                      statusKomisi === status ? 'bg-forest text-white' : 'bg-lime-tint text-forest'
-                    }`}
-                  >
-                    {status === 'semua' ? 'Semua' : status === 'tercatat' ? 'Belum cair' : 'Sudah cair'}
-                  </button>
-                ))}
-              </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {['semua', 'tercatat', 'dicairkan'].map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => { setStatusKomisi(status); setHalaman(1) }}
+                className={`inline-flex min-h-11 items-center rounded-chip px-3 text-caption font-semibold ${
+                  statusKomisi === status ? 'bg-forest text-white' : 'bg-lime-tint text-forest'
+                }`}
+              >
+                {status === 'semua' ? 'Semua' : status === 'tercatat' ? 'Belum cair' : 'Sudah cair'}
+              </button>
+            ))}
+          </div>
 
-              <div className="mt-3 overflow-hidden rounded-card border border-border bg-white">
-                <table className="w-full text-left text-caption">
-                  <thead className="bg-lime-tint text-forest">
-                    <tr>
-                      <th className="px-3 py-2 font-semibold">Barang</th>
-                      <th className="px-3 py-2 font-semibold">Penjual</th>
-                      <th className="px-3 py-2 text-right font-semibold">Komisi</th>
-                      <th className="px-3 py-2 font-semibold">Aksi</th>
+          <div className="mt-3 overflow-x-auto rounded-card border border-border bg-white">
+            <table className="w-full min-w-[520px] text-left text-caption">
+              <thead className="bg-lime-tint text-forest">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">Barang</th>
+                  <th className="px-3 py-2 font-semibold">Penjual</th>
+                  <th className="px-3 py-2 text-right font-semibold">Komisi</th>
+                  <th className="px-3 py-2 font-semibold">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {baris.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-4 text-text-muted">
+                      Tidak ada komisi yang cocok.
+                    </td>
+                  </tr>
+                ) : (
+                  baris.map((row) => (
+                    <tr key={row.id} className="border-t border-border">
+                      <td className="px-3 py-2 text-forest">
+                        {row.barang}
+                        <span className="block text-text-muted">
+                          {formatPrice(row.harga)} · {row.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-text-muted">{row.penjual}</td>
+                      <td className="px-3 py-2 text-right font-semibold text-forest">
+                        {formatPrice(row.komisi)}
+                      </td>
+                      <td className="px-3 py-2">
+                        <button
+                          type="button"
+                          disabled={Boolean(sibuk)}
+                          onClick={() =>
+                            jalankan(row.id, async () => {
+                              const hasil = await tandaiKomisiCair(
+                                row.id,
+                                row.status === 'tercatat'
+                              )
+                              if (hasil) segarkan()
+                            })
+                          }
+                          className="rounded-chip bg-lime-tint px-2 py-1 font-semibold text-forest disabled:opacity-50"
+                        >
+                          {row.status === 'tercatat' ? 'Tandai cair' : 'Batalkan'}
+                        </button>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {baris.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="px-3 py-4 text-text-muted">
-                          Tidak ada komisi yang cocok.
-                        </td>
-                      </tr>
-                    ) : (
-                      baris.map((row) => (
-                        <tr key={row.id} className="border-t border-border">
-                          <td className="px-3 py-2 text-forest">
-                            {row.barang}
-                            <span className="block text-text-muted">
-                              {formatPrice(row.harga)} · {row.status}
-                            </span>
-                          </td>
-                          <td className="px-3 py-2 text-text-muted">{row.penjual}</td>
-                          <td className="px-3 py-2 text-right font-semibold text-forest">
-                            {formatPrice(row.komisi)}
-                          </td>
-                          <td className="px-3 py-2">
-                            <button
-                              type="button"
-                              disabled={sibuk === row.id}
-                              onClick={() =>
-                                jalankan(row.id, async () => {
-                                  const hasil = await tandaiKomisiCair(
-                                    row.id,
-                                    row.status === 'tercatat'
-                                  )
-                                  if (hasil) await muatKomisi()
-                                })
-                              }
-                              className="rounded-chip bg-lime-tint px-2 py-1 font-semibold text-forest disabled:opacity-50"
-                            >
-                              {row.status === 'tercatat' ? 'Tandai cair' : 'Batalkan'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 
-      {tab === 'verifikasi' && (
+      {!memuat && !gagal && tab === 'verifikasi' && (
         <section className="mt-4 space-y-3">
           <div className="rounded-photo bg-lime-tint px-3 py-2 text-caption text-forest">
-            Foto KTM hanya bisa dilihat admin dan pemiliknya. Periksa nama, NIM,
-            kampus, dan jurusan sebelum menyetujui.
+            Buka satu pengajuan untuk memeriksa KTM. Foto akan tertutup saat kamu berpindah tab peramban.
           </div>
 
-          {pengajuan.filter(cocok).length === 0 ? (
+          {baris.length === 0 ? (
             <p className="card p-4 text-body text-text-muted">
-              Belum ada klaim mahasiswa yang masuk.
+              Tidak ada pengajuan yang cocok.
             </p>
           ) : (
-            pengajuan.filter(cocok).map((row) => (
+            baris.map((row) => (
               <article key={row.id} className="card p-4">
-                <div className="flex gap-4">
-                  <div className="w-28 shrink-0">
-                    {gambar[row.id] ? (
-                      <img
-                        src={gambar[row.id]}
-                        alt={`KTM ${row.nama}`}
-                        className="h-36 w-full rounded-photo border border-border object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-36 items-center justify-center rounded-photo bg-lime-tint text-caption text-forest">
-                        KTM privat
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
                     <h2 className="text-card text-forest">{row.nama}</h2>
                     <p className="mt-0.5 text-caption text-text-muted">{row.kampus}</p>
                     <p className="text-caption text-text-muted">
-                      {row.fakultas ? `${row.fakultas} · ` : ''}
-                      {row.jurusan} · Angkatan {row.angkatan}
+                      {[row.fakultas, row.jurusan, row.angkatan && 'Angkatan ' + row.angkatan].filter(Boolean).join(' · ')}
                     </p>
-                    <p className="text-caption text-text-muted">
-                      NIM berakhir {row.nimTerakhir || '-'}
-                    </p>
-
                     {row.status === 'menunggu' ? (
-                      <div>
-                        <p className="mt-1.5 text-caption font-semibold text-warning">
-                          <Clock3 size={14} strokeWidth={2} className="mr-1 inline" />
-                          Menunggu tinjauan
-                        </p>
-                        <input
-                          className="field mt-3"
-                          placeholder="Alasan bila ditolak"
-                          value={alasan[row.id] || ''}
-                          onChange={(e) =>
-                            setAlasan((prev) => ({ ...prev, [row.id]: e.target.value }))
-                          }
-                        />
-                        <div className="mt-2 flex gap-2">
-                          <button type="button" onClick={() => putuskanVerifikasi(row, true)} disabled={sibuk === row.id} className="btn-primary flex-1">
-                            <Check size={16} strokeWidth={2} /> Setujui
-                          </button>
-                          <button type="button" onClick={() => putuskanVerifikasi(row, false)} disabled={sibuk === row.id} className="btn-dark flex-1 bg-danger text-white hover:bg-danger/90">
-                            <X size={16} strokeWidth={2} /> Tolak
-                          </button>
-                        </div>
-                      </div>
+                      <p className="mt-1.5 text-caption font-semibold text-warning">
+                        <Clock3 size={14} className="mr-1 inline" /> Menunggu tinjauan
+                      </p>
                     ) : (
-                      <div>
+                      <>
                         <p className="mt-1.5 text-caption font-semibold text-text-muted">
                           {row.status === 'diverifikasi' ? 'Terverifikasi' : 'Ditolak'}
                         </p>
-                        {row.catatan && (
-                          <p className="mt-1 text-caption text-text-muted">
-                            Catatan: {row.catatan}
-                          </p>
-                        )}
-                      </div>
+                        {row.catatan && <p className="mt-1 text-caption text-text-muted">Catatan: {row.catatan}</p>}
+                      </>
                     )}
                   </div>
+                  {row.status === 'menunggu' && (
+                    <button type="button" className="btn-primary shrink-0 lg:w-auto" disabled={Boolean(sibuk)}
+                      onClick={() => setPreview(row)}>
+                      <ShieldCheck size={16} /> Tinjau KTM
+                    </button>
+                  )}
                 </div>
               </article>
             ))
@@ -530,17 +493,16 @@ export default function Admin() {
         </section>
       )}
 
-      {tab === 'laporan' && (
+      {!memuat && !gagal && tab === 'laporan' && (
         <section className="mt-4 space-y-3">
           <div className="rounded-photo bg-warning-bg px-3 py-2 text-caption font-semibold text-warning">
-            Kasus dibuka otomatis dengan tenggat 2x24 jam. Laporan ditangani
-            menarik barang dari katalog sementara; penolakan wajib beralasan.
+            Tenggat peninjauan 48 jam. Menangani laporan akan menarik barang dari katalog sementara. Sertakan alasan jika menolak.
           </div>
 
-          {laporan.filter(cocok).length === 0 ? (
+          {baris.length === 0 ? (
             <p className="card p-4 text-body text-text-muted">Belum ada laporan.</p>
           ) : (
-            laporan.filter(cocok).map((row) => (
+            baris.map((row) => (
               <article key={row.id} className="card p-4">
                 <div className="flex items-start gap-3">
                   <Flag size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-danger" />
@@ -584,14 +546,14 @@ export default function Admin() {
                         />
                         <div className="mt-2 flex flex-wrap gap-2">
                           {row.status === 'baru' && (
-                            <button type="button" onClick={() => bukaKasus(row)} disabled={sibuk === row.id} className="btn-secondary">
+                            <button type="button" onClick={() => bukaKasus(row)} disabled={Boolean(sibuk)} className="btn-secondary">
                               Buka kasus
                             </button>
                           )}
-                          <button type="button" onClick={() => putuskanLaporan(row, 'ditangani')} disabled={sibuk === row.id} className="btn-primary flex-1">
+                          <button type="button" onClick={() => putuskanLaporan(row, 'ditangani')} disabled={Boolean(sibuk)} className="btn-primary flex-1">
                             <Check size={16} strokeWidth={2} /> Tangani
                           </button>
-                          <button type="button" onClick={() => putuskanLaporan(row, 'ditolak')} disabled={sibuk === row.id} className="btn-dark flex-1 bg-danger text-white hover:bg-danger/90">
+                          <button type="button" onClick={() => putuskanLaporan(row, 'ditolak')} disabled={Boolean(sibuk)} className="btn-dark flex-1 bg-danger text-white hover:bg-danger/90">
                             <X size={16} strokeWidth={2} /> Tolak
                           </button>
                         </div>
@@ -618,10 +580,10 @@ export default function Admin() {
             )}
           </div>
 
-          {notifikasi.filter(cocok).length === 0 ? (
+          {baris.length === 0 ? (
             <p className="card p-4 text-body text-text-muted">Belum ada notifikasi.</p>
           ) : (
-            notifikasi.filter(cocok).map((n) => (
+            baris.map((n) => (
               <article key={n.id} className={`card p-4 ${n.dibaca ? '' : 'border-lime'}`}>
                 <div className="flex items-start gap-3">
                   <Bell size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-forest" />
@@ -649,19 +611,19 @@ export default function Admin() {
         </section>
       )}
 
-      {tab === 'barang' && (
+      {!memuat && !gagal && tab === 'barang' && (
         <section className="mt-4 space-y-3">
           <div className="rounded-photo bg-lime-tint px-3 py-2 text-caption text-forest">
             Barang dalam antrean belum tampil di katalog. Setujui atau beri catatan
             perbaikan kepada penjual.
           </div>
 
-          {barangReview.filter(cocok).length === 0 ? (
+          {baris.length === 0 ? (
             <p className="card p-4 text-body text-text-muted">
               Tidak ada barang yang menunggu tinjauan.
             </p>
           ) : (
-            barangReview.filter(cocok).map((row) => (
+            baris.map((row) => (
               <article key={row.id} className="card p-4">
                 <div className="flex gap-3">
                   {row.foto ? (
@@ -686,10 +648,10 @@ export default function Admin() {
                       }
                     />
                     <div className="mt-2 flex gap-2">
-                      <button type="button" onClick={() => putuskanBarangRow(row, true)} disabled={sibuk === row.id} className="btn-primary flex-1">
+                      <button type="button" onClick={() => putuskanBarangRow(row, true)} disabled={Boolean(sibuk)} className="btn-primary flex-1">
                         <Check size={16} strokeWidth={2} /> Setujui
                       </button>
-                      <button type="button" onClick={() => putuskanBarangRow(row, false)} disabled={sibuk === row.id} className="btn-secondary flex-1">
+                      <button type="button" onClick={() => putuskanBarangRow(row, false)} disabled={Boolean(sibuk)} className="btn-secondary flex-1">
                         Minta perbaikan
                       </button>
                     </div>
@@ -701,9 +663,9 @@ export default function Admin() {
         </section>
       )}
 
-      {tab === 'pengguna' && (
-        <section className="mt-4 overflow-hidden rounded-card border border-border bg-white">
-          <table className="w-full text-left text-caption">
+      {!memuat && !gagal && tab === 'pengguna' && (
+        <section className="mt-4 overflow-x-auto rounded-card border border-border bg-white">
+          <table className="w-full min-w-[520px] text-left text-caption">
             <thead className="bg-lime-tint text-forest">
               <tr>
                 <th className="px-3 py-2 font-semibold">Nama</th>
@@ -713,10 +675,10 @@ export default function Admin() {
               </tr>
             </thead>
             <tbody>
-              {pengguna.filter(cocok).length === 0 ? (
+              {baris.length === 0 ? (
                 <tr><td colSpan={4} className="px-3 py-4 text-text-muted">Tidak ada pengguna yang cocok.</td></tr>
               ) : (
-                pengguna.filter(cocok).map((row) => (
+                baris.map((row) => (
                   <tr key={row.id} className="border-t border-border">
                     <td className="px-3 py-2 text-forest">
                       {row.nama}
@@ -730,7 +692,7 @@ export default function Admin() {
                       <button
                         type="button"
                         onClick={() => ubahAkun(row)}
-                        disabled={sibuk === row.id}
+                        disabled={Boolean(sibuk) || row.id === currentUser.id}
                         className={`rounded-chip px-2 py-1 font-semibold ${
                           row.aktif ? 'bg-danger-bg text-danger' : 'bg-success-bg text-success'
                         }`}
@@ -746,9 +708,9 @@ export default function Admin() {
         </section>
       )}
 
-      {tab === 'audit' && (
-        <section className="mt-4 overflow-hidden rounded-card border border-border bg-white">
-          <table className="w-full text-left text-caption">
+      {!memuat && !gagal && tab === 'audit' && (
+        <section className="mt-4 overflow-x-auto rounded-card border border-border bg-white">
+          <table className="w-full min-w-[520px] text-left text-caption">
             <thead className="bg-lime-tint text-forest">
               <tr>
                 <th className="px-3 py-2 font-semibold">Aksi</th>
@@ -758,10 +720,10 @@ export default function Admin() {
               </tr>
             </thead>
             <tbody>
-              {log.filter(cocok).length === 0 ? (
+              {baris.length === 0 ? (
                 <tr><td colSpan={4} className="px-3 py-4 text-text-muted">Belum ada aktivitas admin.</td></tr>
               ) : (
-                log.filter(cocok).map((row) => (
+                baris.map((row) => (
                   <tr key={row.id} className="border-t border-border">
                     <td className="px-3 py-2 text-forest">{row.aksi}</td>
                     <td className="px-3 py-2 text-text-muted">{row.aktor}</td>
@@ -775,11 +737,23 @@ export default function Admin() {
         </section>
       )}
 
-      {tab === 'komisi' && (
+      {!memuat && !gagal && tab === 'komisi' && (
         <p className="mt-4 flex items-center gap-2 text-caption text-text-muted">
           <ScrollText size={14} strokeWidth={2} />
           Penandaan cair hanya simulasi dan tercatat di audit log.
         </p>
+      )}
+      {total > 1 && (
+        <nav aria-label="Halaman data" className="mt-4 flex items-center justify-between gap-2 text-caption">
+          <button type="button" className="btn-secondary px-3 disabled:opacity-50" disabled={posisi === 1 || Boolean(sibuk)}
+            onClick={() => pindah(posisi - 1)}>Sebelumnya</button>
+          <span>{posisi} / {total}</span>
+          <button type="button" className="btn-secondary px-3 disabled:opacity-50" disabled={posisi === total || Boolean(sibuk)}
+            onClick={() => pindah(posisi + 1)}>Berikutnya</button>
+        </nav>
+      )}
+      {preview && (
+        <KtmPreview row={preview} tutup={tutup} sibuk={Boolean(sibuk)} putuskan={putuskanVerifikasi} />
       )}
     </Page>
   )

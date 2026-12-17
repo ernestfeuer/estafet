@@ -21,6 +21,18 @@ export default function Sheet({ open, title, onClose, children, footer, wide = f
     }
   }, [open])
 
+  // Tombol sementara (misalnya Coba lagi) bisa hilang saat masih fokus.
+  useEffect(() => {
+    if (!open) return
+    const pulihkan = (event) => {
+      if (event.target !== document.body) return
+      if (event.key === 'Escape') onClose()
+      if (event.key === 'Tab') panel.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('keydown', pulihkan)
+    return () => document.removeEventListener('keydown', pulihkan)
+  }, [open, onClose])
+
   if (!open) return null
 
   function onKeyDown(event) {

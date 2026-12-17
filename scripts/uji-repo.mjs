@@ -6,6 +6,9 @@ process.env.VITE_DATA_SOURCE = 'supabase'
 process.env.VITE_SUPABASE_URL = 'https://estafet-test.invalid'
 process.env.VITE_SUPABASE_ANON_KEY = 'test'
 const server = await createServer({
+  configFile: false,
+  envDir: false,
+  cacheDir: '.smoke/vite-repo',
   server: { middlewareMode: true, hmr: false },
   optimizeDeps: { noDiscovery: true },
 })

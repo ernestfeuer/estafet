@@ -130,7 +130,7 @@ function petaProfil(row) {
   }
 }
 
-function petaTransaksi(row, events) {
+function petaTransaksi(row) {
   return {
     id: row.id,
     itemId: row.item_id,
@@ -143,11 +143,6 @@ function petaTransaksi(row, events) {
     waktu: ms(row.dibuat_pada),
     holdExpiresAt: ms(row.hold_expires_at),
     alasanBatal: row.alasan_batal || undefined,
-    riwayat: (events[row.id] || []).map((e) => ({
-      status: e.status,
-      oleh: e.oleh,
-      waktu: ms(e.dibuat_pada),
-    })),
   }
 }
 
@@ -228,10 +223,13 @@ function petaTransaksiDariRpc(row) {
 
 // Ambil seluruh data yang dipakai layar. RLS otomatis membatasi hasil
 // sesuai pengguna yang sedang masuk.
-async function muatSemua() {
+async function muatSemua(expectedId) {
   // Pengunjung belum masuk: RLS hanya mengizinkan tabel publik. Jangan
   // meminta tabel privat, kalau tidak akan muncul galat 401/42501.
-  const { data: sesi } = await supabase.auth.getSession()
+  const sesi = periksa(await supabase.auth.getSession())
+  if (expectedId !== undefined && expectedId !== (sesi.session?.user.id ?? null)) {
+    throw new Error('Sesi berubah. Muat ulang halaman.')
+  }
   if (!sesi?.session) {
     const [items, photos, profiles, requests] = await Promise.all([
       supabase.from('items').select('*').order('dibuat_pada', { ascending: false }),
@@ -256,15 +254,20 @@ async function muatSemua() {
     }
   }
 
-  const [items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews, notifikasi] =
+  const [items, photos, profiles, trx, threads, messages, favorites, requests, reviews, notifikasi] =
     await Promise.all([
       supabase.from('items').select('*').order('dibuat_pada', { ascending: false }),
       supabase.from('item_photos').select('*'),
       supabase.from('profiles').select('*'),
       supabase.from('transactions').select('*').order('dibuat_pada', { ascending: false }),
-      supabase.from('transaction_events').select('*').order('dibuat_pada', { ascending: true }),
-      supabase.from('threads').select('*').order('diperbarui_pada', { ascending: false }),
-      supabase.from('messages').select('*').order('dibuat_pada', { ascending: true }),
+      // Satu cuplikan terbaru per percakapan. Riwayat diminta saat panel dibuka.
+      supabase.from('threads').select('*,messages(*)')
+        .order('diperbarui_pada', { ascending: false })
+        .order('dibuat_pada', { referencedTable: 'messages', ascending: false })
+        .order('id', { referencedTable: 'messages', ascending: false })
+        .limit(1, { referencedTable: 'messages' }),
+      supabase.from('messages').select('id,thread_id,sender_id,dibaca')
+        .eq('dibaca', false).neq('sender_id', sesi.session.user.id),
       supabase.from('favorites').select('item_id'),
       supabase.from('requests').select('*').order('dibuat_pada', { ascending: false }),
       supabase.from('reviews').select('*').order('dibuat_pada', { ascending: false }),
@@ -272,28 +275,48 @@ async function muatSemua() {
     ])
 
   for (const hasil of [
-    items, photos, profiles, trx, events, threads, messages, favorites, requests, reviews, notifikasi,
+    items, photos, profiles, trx, threads, messages, favorites, requests, reviews, notifikasi,
   ]) {
     if (hasil.error) throw new Error(hasil.error.message)
   }
 
   const foto = petaFoto(photos.data)
-  const peristiwa = {}
-  for (const e of events.data || []) {
-    if (!peristiwa[e.transaction_id]) peristiwa[e.transaction_id] = []
-    peristiwa[e.transaction_id].push(e)
+  const inbox = new Map()
+  for (const m of messages.data || []) inbox.set(m.id, petaPesan(m))
+  for (const t of threads.data || []) {
+    const last = t.messages?.[0]
+    if (last) inbox.set(last.id, petaPesan(last))
   }
 
   return {
     users: (profiles.data || []).map(petaProfil),
     items: (items.data || []).map((row) => petaItem(row, foto)),
-    transactions: (trx.data || []).map((row) => petaTransaksi(row, peristiwa)),
+    transactions: (trx.data || []).map(petaTransaksi),
     threads: (threads.data || []).map(petaThread),
-    messages: (messages.data || []).map(petaPesan),
+    messages: [...inbox.values()],
     favorites: (favorites.data || []).map((row) => row.item_id),
     requests: (requests.data || []).map(petaPermintaan),
     reviews: (reviews.data || []).map(petaUlasan),
     notifikasi: (notifikasi.data || []).map(petaNotifikasi),
+  }
+}
+
+// RPC 015 memeriksa empat karakter terakhir jalur. Konversi WebP ke JPG
+// sebelum unggah agar berkas lama dan server aktif tetap kompatibel.
+async function ktmJpeg(file) {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    const skala = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height))
+    canvas.width = Math.max(1, Math.round(bitmap.width * skala))
+    canvas.height = Math.max(1, Math.round(bitmap.height * skala))
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
+  } finally {
+    bitmap.close()
   }
 }
 
@@ -465,12 +488,16 @@ export const repoSupabase = {
       return gagal('GAGAL_KTM', 'KTM harus berformat JPG, PNG, atau WebP')
     }
     try {
-      const ekstensi = (file.name.split('.').pop() || 'jpg').toLowerCase()
+      if (file.type === 'image/webp') {
+        file = await ktmJpeg(file).catch(() => null)
+        if (!file || file.size > BATAS) return gagal('GAGAL_KTM', 'Coba gunakan foto JPG atau PNG maksimal 2 MB.')
+      }
+      const ekstensi = file.type === 'image/png' ? 'png' : 'jpg'
       const jalur = `${userId}/ktm-${Date.now()}.${ekstensi}`
       periksa(
         await supabase.storage
           .from('ktm')
-          .upload(jalur, file, { cacheControl: '3600', upsert: false })
+          .upload(jalur, file, { cacheControl: '0', upsert: false })
       )
       return berhasil({ path: jalur })
     } catch (error) {
@@ -529,14 +556,17 @@ export const repoSupabase = {
     }
   },
 
-  async lihatKtm({ path }) {
+  async lihatKtm({ path, signal }) {
+    if (!path) return gagal('GAGAL_BACA_KTM', 'Foto KTM tidak tersedia.')
     try {
-      if (!path) return berhasil(null)
-      const { data, error } = await supabase.storage.from('ktm').createSignedUrl(path, 3600)
-      if (error) throw new Error(error.message)
-      return berhasil(data.signedUrl)
-    } catch (error) {
-      return gagal('GAGAL_BACA_KTM', error.message)
+      const file = periksa(await supabase.storage.from('ktm')
+        .download(path, {}, { cache: 'no-store', signal }))
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        return gagal('GAGAL_BACA_KTM', 'Berkas KTM tidak sesuai.')
+      }
+      return berhasil(file)
+    } catch {
+      return gagal('GAGAL_BACA_KTM', 'Foto KTM tidak bisa dimuat.')
     }
   },
 
@@ -698,18 +728,18 @@ export const repoSupabase = {
   },
 
   // Realtime mengikuti RLS: pengguna hanya menerima notifikasinya sendiri.
-  langgananNotifikasi(tangkap) {
+  langgananNotifikasi(userId, tangkap) {
     if (!supabase) return () => {}
     const channel = supabase
       .channel('estafet-notifikasi')
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifikasi' },
+        { event: 'INSERT', schema: 'public', table: 'notifikasi', filter: 'user_id=eq.' + userId },
         (payload) => tangkap(petaNotifikasi(payload.new))
       )
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'notifikasi' },
+        { event: 'UPDATE', schema: 'public', table: 'notifikasi', filter: 'user_id=eq.' + userId },
         (payload) => tangkap(petaNotifikasi(payload.new))
       )
       .subscribe()
@@ -719,6 +749,15 @@ export const repoSupabase = {
   },
 
   muatSemua,
+
+  async ringkasanPesanan(signal) {
+    const rows = periksa(await supabase.from('transactions').select('*,items(status)')
+      .order('dibuat_pada', { ascending: false }).abortSignal(signal))
+    return {
+      pesanan: rows.map(petaTransaksi),
+      status: new Map(rows.map((row) => [row.item_id, row.items?.status])),
+    }
+  },
 
   async publish({ item, userId, fotoFile }) {
     const kolom = {
@@ -812,6 +851,15 @@ export const repoSupabase = {
 
   transaksiAktif,
   hitungFotoLengkap,
+
+  async riwayatPesan(threadId, offset, signal) {
+    const size = 50
+    const rows = periksa(await supabase.from('messages').select('*')
+      .eq('thread_id', threadId)
+      .order('dibuat_pada', { ascending: false }).order('id', { ascending: false })
+      .range(offset, offset + size).abortSignal(signal))
+    return { messages: rows.slice(0, size).reverse().map(petaPesan), more: rows.length > size }
+  },
 
   async ambilThread(id) {
     try {

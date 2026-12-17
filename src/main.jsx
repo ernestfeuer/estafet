@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, useLocation } from 'react-router-dom'
+import AuthCallback from './pages/AuthCallback.jsx'
 import App from './App.jsx'
 import { AppProvider } from './context/AppContext.jsx'
 import { pasangPenangkapInstal } from './lib/pwa.js'
@@ -12,12 +13,17 @@ import './index.css'
 pasangPenangkapInstal()
 window.history.scrollRestoration = 'manual'
 
+// Callback OAuth menyelesaikan sesi sebelum data akun dimuat.
+function Root() {
+  const { pathname } = useLocation()
+  if (pathname === '/auth/callback') return <AuthCallback />
+  return <AppProvider><App /></AppProvider>
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <AppProvider>
-        <App />
-      </AppProvider>
+      <Root />
     </BrowserRouter>
   </React.StrictMode>
 )

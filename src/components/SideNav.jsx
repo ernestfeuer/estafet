@@ -42,7 +42,7 @@ export default function SideNav() {
   const bisaKeluar = namaSumber !== 'supabase' || Boolean(authUser)
 
   const keluarAplikasi = async () => {
-    await keluar()
+    if (!(await keluar())) return
     showToast('Kamu sudah keluar. Bisa masuk dengan akun lain.')
     navigate('/', { replace: true })
   }
@@ -57,7 +57,7 @@ export default function SideNav() {
   ).length
 
   const grupAkun =
-    currentUser?.peran === 'admin'
+    currentUser?.peran === 'admin' && currentUser.aktif !== false
       ? [...GRUP_AKUN, { to: '/admin', label: 'Admin', icon: ShieldCheck }]
       : GRUP_AKUN
 

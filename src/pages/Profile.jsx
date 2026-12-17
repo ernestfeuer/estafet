@@ -33,7 +33,7 @@ export default function Profile() {
   const navigate = useNavigate()
 
   const keluarAplikasi = async () => {
-    await keluar()
+    if (!(await keluar())) return
     showToast('Kamu sudah keluar. Bisa masuk dengan akun lain.')
     navigate('/', { replace: true })
   }
@@ -117,10 +117,10 @@ export default function Profile() {
               }
               to="/profil/verifikasi"
             />
-            {currentUser?.peran === 'admin' && (
+            {currentUser?.peran === 'admin' && currentUser.aktif !== false && (
               <MenuRow
                 icon={<ShieldCheck size={20} strokeWidth={2} />}
-                label="Halaman Admin"
+                label="Panel admin"
                 to="/admin"
               />
             )}

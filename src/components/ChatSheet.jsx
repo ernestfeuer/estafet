@@ -3,6 +3,7 @@ import { Check, CheckCheck, Flag, Send } from 'lucide-react'
 import Sheet from './Sheet.jsx'
 import ProductImage from './ProductImage.jsx'
 import { formatPrice } from '../utils/format.js'
+import { namaSumber, repo } from '../lib/repo/index.js'
 import { useApp } from '../context/AppContext.jsx'
 
 export default function ChatSheet({ open, thread, onClose }) {
@@ -21,21 +22,52 @@ function Conversation({ thread, onClose }) {
   const buyer = thread.buyerId === currentUser.id
   const other = getUser(buyer ? thread.sellerId : thread.buyerId)
   const item = getItem(thread.itemId)
-  const isiThread = messages.filter((m) => m.threadId === thread.id)
+  const [history, setHistory] = useState([])
+  const [offset, setOffset] = useState(0)
+  const [attempt, setAttempt] = useState(0)
+  const [more, setMore] = useState(false)
+  const [loading, setLoading] = useState(namaSumber === 'supabase')
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (namaSumber !== 'supabase') return
+    const controller = new AbortController()
+    const { signal } = controller
+    setFailed(false)
+    setLoading(true)
+    repo.riwayatPesan(thread.id, offset, signal).then((result) => {
+      if (signal.aborted) return
+      setHistory((prev) => [...result.messages, ...prev])
+      setMore(result.more)
+    }).catch(() => {
+      if (!signal.aborted) setFailed(true)
+    }).finally(() => {
+      if (!signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [thread.id, offset, attempt])
+
+  // Riwayat hanya hidup selama panel terbuka. Gabungkan dengan cuplikan dan pesan Realtime.
+  const threadMessages = messages.filter((m) => m.threadId === thread.id)
+  const byId = new Map(history.map((m) => [m.id, m]))
+  for (const m of threadMessages) {
+    if (m.teks && (!byId.has(m.id) || m.dibaca)) byId.set(m.id, m)
+  }
+  const isiThread = [...byId.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
   const lastId = isiThread.at(-1)?.id
-  const unread = isiThread.filter((m) => m.senderId !== currentUser.id && !m.dibaca)
+  const unread = threadMessages.filter((m) => m.senderId !== currentUser.id && !m.dibaca)
   const lastUnread = unread.at(-1)?.id
   const requested = useRef(null)
 
   useEffect(() => {
-    if (!lastUnread || requested.current === lastUnread) return
+    if (loading || failed || !lastUnread || requested.current === lastUnread) return
     requested.current = lastUnread
     markThreadRead(thread.id, new Set(unread.map((m) => m.id)))
-  }, [thread.id, lastUnread, markThreadRead])
+  }, [thread.id, lastUnread, markThreadRead, loading, failed])
 
   useEffect(() => {
-    if (!laporkanOpen) bottomRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [lastId, laporkanOpen])
+    if (!laporkanOpen && !loading && offset === 0) bottomRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [lastId, laporkanOpen, loading, offset])
 
   const kirim = async (event) => {
     event.preventDefault()
@@ -126,7 +158,17 @@ function Conversation({ thread, onClose }) {
         Jaga data pribadi dan pilih tempat umum untuk bertemu.
       </p>
       <div role="log" aria-label="Riwayat percakapan" className="min-h-[min(25dvh,240px)] space-y-2">
-        {!isiThread.length && (
+        {loading && <p role="status" className="text-caption text-text-muted">Memuat pesan…</p>}
+        {failed ? (
+          <button className="btn-text w-full" onClick={() => setAttempt((n) => n + 1)}>
+            Gagal memuat pesan. Coba lagi
+          </button>
+        ) : more && !loading && (
+          <button className="btn-text w-full" onClick={() => setOffset((n) => n + 50)}>
+            Muat pesan sebelumnya
+          </button>
+        )}
+        {!loading && !failed && !isiThread.length && (
           <div className="space-y-2 py-3">
             <p className="text-body text-text-muted">Belum ada pesan. Chat tidak menahan barang.</p>
             {buyer && ['Apakah barang ini masih tersedia?', 'Bisa jelaskan kondisi barangnya?', 'Kapan kita bisa bertemu?'].map((text) => (

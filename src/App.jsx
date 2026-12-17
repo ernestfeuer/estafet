@@ -12,7 +12,6 @@ import LoadingEstafet from './components/LoadingEstafet.jsx'
 import Home from './pages/Home.jsx'
 import ItemDetail from './pages/ItemDetail.jsx'
 import Masuk from './pages/Masuk.jsx'
-import AuthCallback from './pages/AuthCallback.jsx'
 import { useApp } from './context/AppContext.jsx'
 
 const Sell = lazy(() => import('./pages/Sell.jsx'))
@@ -52,16 +51,11 @@ export default function App() {
   // (#access_token=...). Teruskan ke halaman callback supaya sesi diproses
   // dan pengguna tidak berhenti di beranda dengan URL token.
   useEffect(() => {
-    if (lokasi.pathname === '/auth/callback') return
     if (!/(?:access_token|refresh_token)=/.test(window.location.hash)) return
     window.location.replace(
       `/auth/callback${window.location.search}${window.location.hash}`
     )
   }, [lokasi.pathname])
-
-  // Halaman balikan OAuth harus bisa jalan sebelum pengecekan sesi,
-  // kalau tidak pengguna akan dikirim ke halaman masuk lagi.
-  if (lokasi.pathname === '/auth/callback') return <AuthCallback />
 
   // Rute yang benar-benar butuh identitas. Beranda, detail barang, Buku,
   // Papan Dicari, dan halaman legal bisa dibuka pengunjung tanpa login.

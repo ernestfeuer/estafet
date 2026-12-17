@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "dev:demo": "vite --mode demo --host 127.0.0.1 --port 5187 --strictPort",
-    "test": "npm run test:repo && npm run test:katalog && npm run test:transaksi",
+    "test": "npm run test:repo && npm run test:katalog && npm run test:transaksi && npm run test:admin",
+    "test:admin": "node scripts/uji-admin.mjs",
     "test:repo": "node scripts/uji-repo.mjs",
     "test:transaksi": "node scripts/uji-transaksi.mjs",
     "test:katalog": "node scripts/uji-katalog.mjs",

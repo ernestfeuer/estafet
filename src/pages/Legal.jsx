@@ -2,69 +2,56 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import Page from '../components/Page.jsx'
 
-// Dua halaman legal: Kebijakan Privasi dan Syarat & Ketentuan.
-// Isinya sengaja jujur soal status prototipe: server dan akun sudah aktif,
-// tetapi pembayaran masih simulasi QR tanpa gateway. Bagian yang akan
-// berubah saat rilis ditandai dengan "Setelah versi online aktif".
-const TERAKHIR = '22 November 2026'
-
 const ISI = {
   privasi: {
     judul: 'Kebijakan Privasi',
+    tanggal: '17 Desember 2026',
     ringkas:
-      'Kami hanya memakai data yang benar-benar dibutuhkan untuk mempertemukan penjual dan pembeli di kampus.',
+      'Estafet menggunakan data akun, iklan, dan percakapan untuk mempertemukan penjual dan pembeli serta membantu pengelola meninjau laporan.',
     bagian: [
       {
-        judul: 'Data yang diproses saat ini',
+        judul: 'Akun dan penyimpanan',
         poin: [
-          'Versi prototipe ini belum punya server. Semua data yang kamu isi (barang, chat, transaksi) hanya tersimpan di memori peramban di perangkatmu dan hilang saat halaman dimuat ulang.',
-          'Data contoh mahasiswa pada aplikasi ini adalah fiktif dan dipakai untuk memperagakan alur.',
+          'Pada layanan online, Supabase mengelola sesi masuk dan menyimpan data akun serta aktivitasmu. Menutup atau memuat ulang halaman tidak menghapus data tersebut.',
+          'Jika kamu masuk dengan Google, informasi akun seperti nama dan email digunakan untuk membuat atau mengenali akun Estafet.',
+          'Mode demo memakai data contoh. Jangan masukkan identitas asli saat mencoba demo.',
         ],
       },
       {
-        judul: 'Data yang akan diproses setelah versi online aktif',
+        judul: 'Yang terlihat oleh orang lain',
         poin: [
-          'Identitas kampus: nama, jurusan, angkatan, dan status verifikasi.',
-          'Isi pasang iklan: nama barang, harga, kondisi, foto, dan lokasi serah-terima.',
-          'Pesan chat antar pengguna dan riwayat transaksi.',
-          'Data teknis secukupnya untuk menjaga layanan tetap aman, misalnya catatan masuk.',
+          'Nama, foto profil, informasi kampus, status verifikasi dan ulasan dapat terlihat oleh pengguna lain.',
+          'Iklan, foto barang, harga, kondisi, dan lokasi serah terima dapat dilihat pengunjung. Hindari mencantumkan alamat rumah atau data pribadi di iklan.',
         ],
       },
       {
-        judul: 'Yang tidak kami lakukan',
+        judul: 'Verifikasi mahasiswa',
         poin: [
-          'Tidak menjual atau membagikan data pribadimu ke pengiklan.',
-          'Tidak melacak lokasi secara terus-menerus. Jarak yang tampil hanya perkiraan kasar, bukan titik GPS.',
-          'Tidak membaca pesan chat untuk tujuan komersial.',
+          'Verifikasi bersifat opsional. Pengelola mencocokkan nama, NIM dan informasi kampus dengan foto KTM. Tutupi informasi lain sebelum mengunggah.',
+          'Sistem menyimpan hasil pengolahan NIM untuk mengecek duplikasi serta empat karakter terakhirnya. NIM lengkap dapat tetap terlihat pada foto.',
+          'Foto KTM disimpan terpisah dari foto iklan di penyimpanan privat dengan akses untuk pemilik dan admin. Menutup pratinjau tidak menghapus berkas di server.',
         ],
       },
       {
-        judul: 'Foto dan pesan',
+        judul: 'Percakapan, transaksi, dan laporan',
         poin: [
-          'Foto kondisi barang ditampilkan ke pengguna lain karena memang itu tujuan unggahannya.',
-          'Pesan chat hanya bisa dibaca kamu dan lawan bicaramu.',
-          'Jangan pernah mengirim nomor rekening, kata sandi, atau foto KTP lewat chat.',
+          'Pesan disimpan agar kedua pihak dapat melanjutkan percakapan. Riwayat transaksi mencatat barang, pihak yang terlibat, dan perkembangan pesanan.',
+          'Jangan kirim kata sandi, kode masuk, atau foto dokumen identitas melalui chat.',
+          'Pengelola dapat memeriksa isi laporan dan identitas pelapor untuk menindaklanjuti masalah.',
         ],
       },
       {
-        judul: 'Hakmu',
+        judul: 'Mengelola informasi',
         poin: [
-          'Meminta salinan data yang kamu berikan.',
-          'Meminta penghapusan akun beserta data yang melekat padanya.',
-          'Melaporkan iklan atau pengguna yang melanggar aturan.',
-        ],
-      },
-      {
-        judul: 'Masa penyimpanan',
-        poin: [
-          'Data transaksi disimpan selama diperlukan untuk menyelesaikan sengketa dan memenuhi kewajiban hukum.',
-          'Data yang tidak lagi diperlukan akan dihapus.',
+          'Kamu dapat memperbarui data profil dan mengelola iklan melalui menu Profil.',
+          'Pilih “Laporkan barang ini” pada halaman barang untuk melaporkan iklan yang bermasalah.',
         ],
       },
     ],
   },
   ketentuan: {
     judul: 'Syarat & Ketentuan',
+    tanggal: '17 Desember 2026',
     ringkas:
       'Estafet mempertemukan mahasiswa yang ingin mengestafetkan barang. Uang dan barang berpindah langsung antar pengguna, bukan lewat kami.',
     bagian: [
@@ -120,8 +107,8 @@ const ISI = {
       {
         judul: 'Sengketa',
         poin: [
-          'Bicarakan dulu lewat chat. Sebagian besar masalah selesai di tahap ini.',
-          'Kalau tidak selesai, laporkan lewat menu Profil dengan menyertakan bukti chat dan foto.',
+          'Jika memungkinkan, bicarakan masalah dengan lawan transaksi melalui chat.',
+          'Gunakan tombol “Laporkan percakapan” di chat atau “Laporkan barang ini” di halaman barang. Jelaskan kejadian tanpa mencantumkan data pribadi.',
           'Pelanggaran berulang berakibat peringatan sampai pemblokiran akun.',
         ],
       },
@@ -152,7 +139,7 @@ export default function Legal({ kind = 'privasi' }) {
         <div className="min-w-0">
           <h1 className="text-title text-forest">{isi.judul}</h1>
           <p className="mt-0.5 text-caption text-text-muted">
-            Terakhir diperbarui {TERAKHIR}
+            Terakhir diperbarui {isi.tanggal}
           </p>
         </div>
       </div>
@@ -179,12 +166,6 @@ export default function Legal({ kind = 'privasi' }) {
           </section>
         ))}
       </div>
-
-      <p className="mt-4 rounded-photo bg-cream p-4 text-caption text-text-muted">
-        Ada pertanyaan soal privasi atau ketentuan ini? Sampaikan lewat menu
-        Profil. Halaman ini akan diperbarui sebelum aplikasi dirilis di toko
-        aplikasi.
-      </p>
 
       <div className="mt-4 flex flex-wrap gap-2 pb-2">
         <Link to="/privasi" className="btn-secondary flex-1">

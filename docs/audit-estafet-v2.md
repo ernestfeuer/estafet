@@ -34,7 +34,7 @@ Situs publik mengarahkan domain utama ke https://www.estafetspace.web.id/. Saat 
 3. **Pembayaran.** QR dan komisi 5% masih simulasi dengan konfirmasi manual. Jangan menyamakan status aplikasi dengan perpindahan dana.
 4. **Donasi.** Kolom lama `donasi_otomatis` dipertahankan untuk kompatibilitas dan diartikan sebagai minat. Sebelum rilis, pastikan tidak ada pekerjaan eksternal yang menyalurkan barang berdasarkan flag tersebut. Catatan penyerahan berasal dari pemilik. Belum ada konfirmasi independen dari mitra.
 5. **Jarak dan katalog.** Minta penjual mengonfirmasi jarak lama saat penyuntingan setelah izin kolom dan aturan validasi backend disiapkan. Angka 400 m saja tidak cukup untuk membedakan nilai lama yang benar dan nilai bawaan.
-6. **Skala.** Saat login, `muatSemua()` meminta beberapa kumpulan data sekaligus termasuk pesan. Ukur waktu dan ukuran respons di staging, lalu prioritaskan pagination katalog dan pemuatan pesan per percakapan.
+6. **Skala.** Tahap ketiga membatasi riwayat pesan per percakapan. Katalog dan daftar admin masih perlu diuji dengan data besar di staging untuk menentukan pembagian halaman di server.
 
 Tidak ada migrasi, perubahan DNS, push Git, atau deployment dalam tahap ini.
 
@@ -66,6 +66,27 @@ Tidak ada migrasi, perubahan DNS, push Git, atau deployment dalam tahap ini.
 
 ### Pemeriksaan berulang
 
-Jalankan `npm test` setelah pemasangan dependensi dan Chromium. Sediakan port lokal 5191 dan 5192. Tes SDK menggunakan fetch tiruan di Node. Tes browser memblokir permintaan eksternal dan memakai mode demo maupun API tiruan. Untuk menyimpan cuplikan layar di .smoke, jalankan `$env:ESTAFET_PREVIEW='1'; npm run test:transaksi` dalam PowerShell. Berkas ini diabaikan Git.
+Jalankan `npm test` setelah pemasangan dependensi dan Chromium. Sediakan port lokal 5191, 5192 dan 5193. Tes SDK menggunakan fetch tiruan di Node. Tes browser memblokir permintaan eksternal dan memakai mode demo maupun API tiruan. Untuk menyimpan cuplikan layar di .smoke, jalankan `$env:ESTAFET_PREVIEW='1'; npm run test:transaksi` dalam PowerShell. Berkas ini diabaikan Git.
 
 Konektor Supabase yang tersedia tidak memiliki akses ke proyek Estafet saat diperiksa. Konfigurasi layanan produksi, migrasi terpasang, RLS aktual, pengiriman Realtime antara dua sesi, dan login Google tetap perlu diverifikasi menggunakan lingkungan uji yang sesuai. Tidak ada kredensial, isi percakapan pengguna, atau data KTM yang disalin ke pengujian.
+
+## Tahap ketiga · Privasi KTM, pergantian akun dan panel admin
+
+17 Desember 2026. Semua perubahan tahap ini lokal. Kode SQL dan layanan produksi tetap seperti semula.
+
+### Perilaku yang bisa diperiksa
+
+- Buka [status mahasiswa](http://127.0.0.1:5187/profil/verifikasi) dan [kebijakan privasi](http://127.0.0.1:5187/privasi) di demo. Profil contoh sudah terverifikasi. Formulir unggah hanya tersedia bila status belum diajukan atau sudah ditolak. Kegagalan mengambil status menyediakan tombol coba lagi.
+- Saat memilih WebP, aplikasi membuat salinan JPEG di perangkat untuk unggahan. Skrip 015 memeriksa empat karakter terakhir sehingga ekstensi .webp tidak cocok. Batas unggahan tetap 2 MB. Jika berkas sudah terkirim tetapi penyimpanan pengajuan gagal, layar yang sama bisa memakai ulang jalurnya.
+- Panel admin menampilkan 12 baris per halaman dari data yang diberikan RPC. Filter bekerja terhadap seluruh hasil yang diterima. Kolom NIM dan jalur KTM dikecualikan dari pencarian. Tidak ada ekspor daftar KTM. Ekspor lain memperlakukan masukan yang menyerupai rumus sebagai teks. Lihat [panduan OWASP tentang CSV](https://owasp.org/www-community/attacks/CSV_Injection).
+- Antrean hanya mengambil metadata. Tombol Tinjau KTM mengambil satu berkas melalui [unduhan Supabase Storage](https://supabase.com/docs/reference/javascript/storage-from-download) dengan sesi admin. Aplikasi membatalkan permintaan saat panel ditutup dan melepaskan URL lokal. Berpindah tab peramban menutup pratinjau. Persetujuan menunggu gambar terbuka, dan penolakan memerlukan alasan.
+- Pergantian ID akun mengganti seluruh state akun termasuk dialog dan langganan. Callback Google berjalan sebelum pemuatan data. Saat notifikasi perubahan transaksi diterima, aplikasi meminta ulang data transaksi dan status barang terkait.
+- Saat masuk, daftar chat mengambil satu cuplikan per percakapan dan metadata pesan belum dibaca. Panel chat memuat 50 pesan per halaman dan satu baris tambahan untuk mendeteksi halaman berikutnya. Saat ditutup, panel melepas riwayat yang dimuatnya. Cuplikan dan pesan Realtime tetap tersedia selama sesi.
+
+### Pengujian dan batasnya
+
+Jalankan npm run test:admin untuk uji terpisah di port 5193, atau npm test untuk seluruh rangkaian. Uji memakai sesi sintetis, server REST serta Storage tiruan dan ikon aplikasi sebagai pengganti KTM. Plugin uji hanya dipasang oleh skrip tersebut. Cakupan meliputi antrean 14 pengajuan, kegagalan dan coba lagi, pencabutan URL foto, pergantian pengguna selama permintaan tertunda, konversi WebP, unggahan tanpa pengulangan, notifikasi, ekspor CSV, dan percakapan 53 pesan.
+
+Build web tahap ketiga berhasil memproses 1.683 modul ke .smoke/build-tahap3. Lingkungan uji belum membuktikan izin aktual di Storage, batas baris server, relasi PostgREST, OAuth Google, atau pengiriman Realtime antarakun. Periksa semuanya dengan akun berbeda di staging. Uji khusus bahwa mahasiswa lain tidak bisa membaca foto KTM milik pemohon dan bahwa admin yang dinonaktifkan kehilangan akses di server.
+
+Menutup pratinjau tidak menghapus foto di Storage. Tahap ini tidak memasang mekanisme retensi atau pembersihan unggahan lama. Sebelum publikasi, pengelola perlu meninjau kembali teks privasi dan ketentuan, menentukan masa simpan, menyiapkan kontak untuk permintaan data, dan menguji prosedur penghapusan termasuk berkas yang tidak lagi terkait pengajuan.
