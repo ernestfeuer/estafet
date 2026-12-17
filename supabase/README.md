@@ -64,11 +64,10 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 
    Uji pada staging dengan pesanan aktif dan kedaluwarsa. Setelah perubahan data
    disetujui, aktifkan pg_cron dan pastikan tidak ada penjadwal lain untuk fungsi ini.
-   Jalankan sebagai pengelola database di SQL Editor.
-
-   ```sql
-   select cron.schedule('expire-holds', '*/10 * * * *', $$ select public.expire_holds(); $$);
-   ```
+   Jalankan [020_jadwal_penahanan.sql](020_jadwal_penahanan.sql) sebagai pengelola
+   database. Skrip membatasi izin eksekusi, memeriksa jadwal yang sudah ada,
+   lalu menjadwalkan `public.expire_holds()` setiap 10 menit. Semua status simulasi
+   pembayaran ikut diproses selama pesanan masih di tahap Kesepakatan.
 
    Periksa hasil setelah satu siklus dan ulangi hitungan di atas. Pembatalan harus
    tercatat sekali di transaction_events. Barang yang dipesan kembali tersedia.
