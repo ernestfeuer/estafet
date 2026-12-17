@@ -1,12 +1,16 @@
 import LogoHorizontal from '../components/LogoHorizontal.jsx'
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient.js'
+import { tujuanMasuk } from '../utils/tujuanMasuk.js'
 
 // Tujuan redirect OAuth. Supabase JS bisa kembali lewat hash (implicit) atau
 // ?code=... (PKCE). Keduanya bisa diproses bersamaan oleh klien, jadi halaman
 // ini tidak boleh mengalihkan sebelum sesi benar-benar tersimpan.
 export default function AuthCallback() {
   const [pesan, setPesan] = useState('Menyelesaikan masuk…')
+  const [gagal, setGagal] = useState(false)
+  const { search, hash } = useLocation()
 
   useEffect(() => {
     let aktif = true
@@ -41,7 +45,12 @@ export default function AuthCallback() {
         return
       }
       try {
-        const kode = new URLSearchParams(window.location.search).get('code')
+        const params = new URLSearchParams(search)
+        const fragmen = new URLSearchParams(hash.slice(1))
+        if ([params, fragmen].some(p => p.has('error') || p.has('error_code'))) {
+          throw new Error('OAuth')
+        }
+        const kode = params.get('code')
         if (kode) {
           // Supabase JS juga bisa menukar kode ini otomatis. Kalau sudah
           // terpakai, abaikan galatnya asalkan sesinya tetap terbentuk.
@@ -50,7 +59,7 @@ export default function AuthCallback() {
         await tungguSesi()
         if (!aktif) return
         setPesan('Berhasil masuk. Mengalihkan…')
-        const tujuan = sessionStorage.getItem('estafet_redirect') || '/'
+        const tujuan = tujuanMasuk(sessionStorage.getItem('estafet_redirect'))
         sessionStorage.removeItem('estafet_redirect')
         // Google tidak memberi tahu kampus/jurusan, jadi akun baru wajib
         // melewati pelengkapan profil sebelum masuk ke aplikasi.
@@ -61,26 +70,31 @@ export default function AuthCallback() {
         } catch {
           // RPC gagal: biarkan pengguna masuk seperti biasa.
         }
+        if (!aktif) return
         const tujuanAkhir = new URL(akhir, window.location.origin)
-        const sharecode = new URLSearchParams(window.location.search).get('sharecode')
+        const sharecode = params.get('sharecode')
         if (sharecode) tujuanAkhir.searchParams.set('sharecode', sharecode)
         window.location.replace(
           tujuanAkhir.pathname + tujuanAkhir.search + tujuanAkhir.hash
         )
-      } catch (error) {
-        if (aktif) setPesan('Gagal masuk: ' + error.message)
+      } catch {
+        if (!aktif) return
+        window.history.replaceState(null, '', '/auth/callback')
+        setPesan('Proses masuk belum selesai. Silakan coba lagi.')
+        setGagal(true)
       }
     })()
 
     return () => {
       aktif = false
     }
-  }, [])
+  }, [search, hash])
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-frame px-5 text-center text-body text-forest" role="status">
       <LogoHorizontal height={42} />
       {pesan}
+      {gagal && <a className="btn-primary" href="/masuk">Kembali ke halaman masuk</a>}
     </main>
   )
 }

@@ -843,8 +843,7 @@ export const repoSupabase = {
     }
   },
 
-  // Server punya expire_holds lewat cron; di sisi aplikasi cukup tandai
-  // yang sudah lewat supaya tampilan langsung berubah.
+  // Hasil hitung lokal bukan konfirmasi pembatalan dari server.
   async kedaluwarsa(transactions, sekarang = Date.now()) {
     return penahananKedaluwarsa(transactions, sekarang)
   },

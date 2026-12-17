@@ -51,11 +51,36 @@ setelah project Supabase dibuat. Panduan langkah demi langkahnya ada di
 3. Bucket Storage dibuat oleh `005_storage.sql`; setelah itu ganti kolom
    `item_photos.url` dengan URL bucket tersebut (atau biarkan adapter yang
    mengisinya saat unggah).
-4. Jadwalkan `select expire_holds();` tiap 10 menit lewat `pg_cron`:
+4. Periksa penahanan sebelum mengaktifkan [Supabase Cron](https://supabase.com/docs/guides/cron/install).
+   Eksekusi pertama dapat membatalkan semua pesanan lama yang melewati batas.
+   Tinjau hitungan per status barang dan selesaikan ketidaksesuaian terlebih dahulu.
 
    ```sql
-   select cron.schedule('expire-holds', '*/10 * * * *', $$ select expire_holds(); $$);
+   select i.status, count(*) as lewat_batas
+   from public.transactions t join public.items i on i.id = t.item_id
+   where t.status = 'Kesepakatan' and t.hold_expires_at < now()
+   group by i.status;
    ```
+
+   Uji pada staging dengan pesanan aktif dan kedaluwarsa. Setelah perubahan data
+   disetujui, aktifkan pg_cron dan pastikan tidak ada penjadwal lain untuk fungsi ini.
+   Jalankan sebagai pengelola database di SQL Editor.
+
+   ```sql
+   select cron.schedule('expire-holds', '*/10 * * * *', $$ select public.expire_holds(); $$);
+   ```
+
+   Periksa hasil setelah satu siklus dan ulangi hitungan di atas. Pembatalan harus
+   tercatat sekali di transaction_events. Barang yang dipesan kembali tersedia.
+
+   ```sql
+   select r.start_time, r.status from cron.job_run_details r
+   join cron.job j using (jobid) where j.jobname = 'expire-holds'
+   order by r.start_time desc limit 3;
+   ```
+
+   Untuk menghentikan eksekusi berikutnya, gunakan `select cron.unschedule('expire-holds');`.
+   Ini tidak mengembalikan pesanan yang sudah dibatalkan.
 
 5. Isi `.env.local` aplikasi:
 

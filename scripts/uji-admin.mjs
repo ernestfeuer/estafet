@@ -87,6 +87,7 @@ let gagalDaftar = true
 let unduhan = 0
 let unggahan = 0
 let status = 'diverifikasi'
+let statusPesanan = null
 let pengajuan = 0
 let keputusan = 0
 let jeda
@@ -100,6 +101,13 @@ await page.route('**/*', async (route) => {
   const path = url.pathname.replace('/rest/v1/', '')
   calls.push({ path, query: url.searchParams })
   const jawab = (json, status = 200) => route.fulfill({ json, status })
+  if (statusPesanan && path === 'items') return jawab([{
+    id: 'i1', seller_id: 'siswa', nama: 'Buku Uji', harga: 10000, status: 'dipesan',
+  }])
+  if (statusPesanan && path === 'transactions') return jawab([{
+    id: 't1', item_id: 'i1', buyer_id: 'admin', seller_id: 'siswa', status: statusPesanan,
+    dibuat_pada: '2024-01-01T00:00:00Z', hold_expires_at: '2024-01-02T00:00:00Z',
+  }])
   if (path.startsWith('/storage/')) {
     if (req.method() === 'POST') {
       unggahan++
@@ -248,6 +256,19 @@ try {
   await visit('/privasi')
   await page.getByText(/empat karakter terakhir/).waitFor()
   await capture('privasi3')
+  await visit('/auth/callback?error=access_denied')
+  await page.getByRole('link', { name: 'Kembali ke halaman masuk' }).waitFor()
+  assert.equal(page.url(), base + '/auth/callback')
+  await page.evaluate(() => sessionStorage.setItem('estafet_redirect', '/pesanan?tab=dibeli'))
+  statusPesanan = 'Kesepakatan'
+  await visit('/auth/callback')
+  await page.waitForURL(base + '/pesanan?tab=dibeli')
+  await page.getByText(/Server belum mengonfirmasi/).waitFor()
+  assert.equal(await page.getByText(/Pesanan dibatalkan|Tandai sudah bayar|Tandai sudah bertemu/).count(), 0)
+  statusPesanan = 'Dibatalkan'
+  await button('Perbarui status').click()
+  await page.getByText(/Pesanan dibatalkan/).waitFor()
+  assert.equal(await button('Perbarui status').count(), 0)
   assert.deepEqual(errors, [])
   console.log('Lulus — sesi, admin, KTM, ekspor CSV, notifikasi dan 53 pesan dengan API tiruan.')
 } catch (error) {

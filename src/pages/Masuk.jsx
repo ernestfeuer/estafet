@@ -1,4 +1,5 @@
 import LogoHorizontal from '../components/LogoHorizontal.jsx'
+import { tujuanMasuk } from '../utils/tujuanMasuk.js'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react'
@@ -39,7 +40,7 @@ export default function Masuk() {
   } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const tujuan = params.get('redirect') || '/'
+  const tujuan = tujuanMasuk(params.get('redirect'))
   const [mode, setMode] = useState('masuk')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

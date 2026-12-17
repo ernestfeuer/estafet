@@ -38,6 +38,7 @@ const TABS = [
 export default function Orders() {
   const {
     transactions,
+    nowTick,
     transactionSteps,
     jumlahBelumDibaca,
     startInquiry,
@@ -273,14 +274,18 @@ export default function Orders() {
             const reviewed = reviews.some((r) => r.transactionId === transaction.id && r.fromUserId === currentUser.id)
             const conversation = threadList.find((t) => t.itemId === item.id && t.buyerId === transaction.buyerId)
             const step = transactionSteps.indexOf(transaction.status)
-            const nextLabel = aksiBerikut(transaction)
+            const lewatBatas = transaction.status === 'Kesepakatan' &&
+              Boolean(transaction.holdExpiresAt) && transaction.holdExpiresAt <= nowTick
+            const nextLabel = !lewatBatas && aksiBerikut(transaction)
             const menunggu = pesanMenunggu(transaction)
             const bayar = statusBayar(transaction)
             const perluQr =
+              !lewatBatas &&
               tab === 'dibeli' &&
               ['Kesepakatan', 'Bertemu'].includes(transaction.status) &&
               bayar === 'belum'
             const tungguKonfirmasi =
+              !lewatBatas &&
               tab === 'dijual' &&
               bayar === 'menunggu' &&
               !['Dibatalkan', 'Selesai'].includes(transaction.status)
@@ -290,7 +295,7 @@ export default function Orders() {
               transaction.status === 'Kesepakatan' && transaction.holdExpiresAt
                 ? Math.max(
                     0,
-                    Math.ceil((transaction.holdExpiresAt - Date.now()) / 3600000)
+                    Math.ceil((transaction.holdExpiresAt - nowTick) / 3600000)
                   )
                 : null
 
@@ -320,7 +325,7 @@ export default function Orders() {
                       <span className="text-caption text-text-muted">
                         {formatWaktu(transaction.waktu)}
                       </span>
-                      {sisaJam !== null && (
+                      {sisaJam > 0 && (
                         <span className="inline-flex items-center gap-1 text-caption font-semibold text-warning">
                           <Clock size={12} strokeWidth={2} />
                           Sisa waktu hingga {sisaJam} jam
@@ -364,7 +369,14 @@ export default function Orders() {
                       <MapPin size={17} /> {item.lokasiSerahTerima}
                     </p>
                   )}
-                  {tab === 'dibeli' && bayar === 'menunggu' && step === 0 && (
+                  {lewatBatas ? (
+                    <div className="rounded-photo bg-warning-bg p-3 text-body">
+                      <p>Batas waktu 24 jam sudah lewat. Server belum mengonfirmasi pembatalan pesanan ini.</p>
+                      <button type="button" className="btn-text mt-2" onClick={() => window.location.reload()}>
+                        Perbarui status
+                      </button>
+                    </div>
+                  ) : tab === 'dibeli' && bayar === 'menunggu' && step === 0 && (
                     <p className="rounded-photo bg-lime-tint p-3 text-body">Simulasi tercatat. Tunggu konfirmasi penjual sebelum melanjutkan.</p>
                   )}
                   {menunggu && (

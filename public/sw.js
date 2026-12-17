@@ -5,7 +5,7 @@
 // - Berkas statis sesama asal: pakai cache dulu, lalu perbarui di latar.
 // - Permintaan lintas asal (Supabase): dibiarkan lewat jaringan.
 
-const CACHE = 'estafet-v21'
+const CACHE = 'estafet-v22'
 
 const SHELL = [
   '/',
@@ -70,14 +70,18 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  if (url.pathname === '/auth/callback' || url.searchParams.has('code')) return
 
   // Halaman: jaringan dulu supaya isi selalu segar, cache hanya saat offline.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put('/index.html', copy))
+          if (response.ok && response.headers.get('content-type')?.includes('text/html') &&
+              !url.search && !response.redirected) {
+            const copy = response.clone()
+            caches.open(CACHE).then((cache) => cache.put('/index.html', copy)).catch(() => {})
+          }
           return response
         })
         .catch(() => caches.match('/index.html'))

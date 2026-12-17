@@ -243,14 +243,14 @@ function AccountData({ children, authUser, sessionFailed }) {
     }
   }, [authUser?.id, showToast])
 
-  // Pemeriksaan penahanan 24 jam. Dijalankan tiap menit supaya barang
-  // otomatis kembali "tersedia" kalau transaksi tidak dilanjutkan.
+  // Jam untuk hitung mundur. Hanya demo yang menyimulasikan pembatalan.
   useEffect(() => {
     const timer = setInterval(() => setNowTick(Date.now()), 60 * 1000)
     return () => clearInterval(timer)
   }, [])
 
   useEffect(() => {
+    if (!demo) return
     let dibatalkan = false
     repo.kedaluwarsa(transactions, nowTick).then((expired) => {
       if (dibatalkan || expired.length === 0) return
@@ -976,6 +976,7 @@ function AccountData({ children, authUser, sessionFailed }) {
       books: items.filter((i) => i.kategori === 'Buku'),
       requests,
       transactions,
+      nowTick,
       reviews,
       threads,
       messages,
@@ -1044,6 +1045,7 @@ function AccountData({ children, authUser, sessionFailed }) {
       items,
       requests,
       transactions,
+      nowTick,
       reviews,
       threads,
       messages,
